@@ -43,7 +43,7 @@ export default function App() {
   const [report, setReport] = useState<Report | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
-  const [theme, setTheme] = useState<Theme>('obsidian')
+  const [theme, setTheme] = useState<Theme>('gilded')
   const [viewMode, setViewMode] = useState<ViewMode>('carousel')
   const [focusSlot, setFocusSlot] = useState<number | null>(null)
   const [soundOn, setSoundOn] = useState(true)
