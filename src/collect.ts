@@ -200,7 +200,11 @@ export async function collect(
     })
 
     progress(`正在检索 ${year} 年度提交轨迹…`)
-    const commitQuery = `author:${resolvedLogin} user:${resolvedLogin} fork:false author-date:${year}-01-01..${year}-12-31`
+    // GitHub Commit Search does not reliably honor `fork:false` in this query
+    // and can return zero results even when the user's repositories contain commits.
+    // Repositories are already restricted to non-forks above, so filter at the
+    // repository level instead of excluding the entire search result set here.
+    const commitQuery = `author:${resolvedLogin} user:${resolvedLogin} author-date:${year}-01-01..${year}-12-31`
     let totalCommitsFromSearch = 0
     let sampledCommits = 0
 
