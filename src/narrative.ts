@@ -21,12 +21,12 @@ export function rhythm(months: number[], streak: number) {
   const burst = windows.find(w => quiet >= 3 && w.start === quiet + 1 && w.share > .6)
   const best = windows[0]
   let note = !total ? ''
-    : burst ? `前 ${quiet} 个月几乎一片空白，直到 ${burst.start} 月到 ${burst.end} 月突然密了起来。`
-    : best?.share > .6 ? `${best.start} 月到 ${best.end} 月贡献了全年 ${Math.round(best.share * 100)}% 的提交。那几个月，你大概一头扎进了某个大目标里。`
-    : single > .35 ? `这一年的提交主要集中在 ${month}，单月占了全年的 ${Math.round(single * 100)}%。`
-    : active >= 8 ? `12 个月里有 ${active} 个月都亮着绿格子。比起偶尔通宵突击，稳稳推进其实更难得。`
+    : burst ? `前 ${quiet} 个月几乎一片空白，到了 ${burst.start} 至 ${burst.end} 月提交突然密了起来。`
+    : best?.share > .6 ? `${best.start} 月到 ${best.end} 月贡献了全年 ${Math.round(best.share * 100)}% 的提交，那几个月明显最忙。`
+    : single > .35 ? `这一年的提交主要集中在 ${month}，单月就占了全年的 ${Math.round(single * 100)}%。`
+    : active >= 8 ? `12 个月里有 ${active} 个月都亮着绿格子，整年的推进节奏一直很稳。`
     : `全年有 ${active} 个月亮过绿格子，主要集中在 ${month}前后。`
-  if (streak >= 7) note += `最久连着提交了 ${streak} 天，没让绿格子断档。`
+  if (streak >= 7) note += `最久连续提交了 ${streak} 天，一直没让绿格子断档。`
   return { peak, month, active, note }
 }
 
@@ -37,12 +37,12 @@ function formatDay(date: string, year: number) {
 }
 
 const periods = [
-  [5, '凌晨', '前后，', '键盘还没停', '这个点还没关电脑，多半是在死磕最后一个 Bug。'],
-  [11, '上午', '前后，', '提交最密集', '趁脑子最清醒，先把最难啃的逻辑写完。'],
-  [12, '中午', '前后，', '也没停下手', '趁午间空档，顺手把想好的改动推上去。'],
-  [17, '下午', '前后，', '手感往往最顺', '午后进入状态，敲代码的节奏最稳。'],
-  [21, '晚上', '以后，', '最常打开仓库', '白天应付日常，晚上写点自己真正想写的。'],
-  [23, '夜里', '前后，', '习惯推一次代码', '睡前把当天的改动推上去，心里才踏实。'],
+  [5, '凌晨', '前后 / ', '键盘还没停下来', '这个点还没关电脑，多半是在解决最后那几个报错。'],
+  [11, '上午', '前后 / ', '提交记录最密集', '趁上午精力最好，先把最花心思的逻辑写完。'],
+  [12, '中午', '前后 / ', '也没怎么停下手', '趁着午间空档，顺手把想好的改动推进仓库。'],
+  [17, '下午', '前后 / ', '写代码手感最顺', '午后进入工作状态，这段时间的推进节奏最稳。'],
+  [21, '晚上', '以后 / ', '最常打开的时段', '忙完白天的工作，晚上专门留出时间写自己的代码。'],
+  [23, '夜里', '前后 / ', '习惯推一次代码', '习惯在睡前把当天的改动推上去再收工。'],
 ] as const
 
 function formatPeakHour(hour: number) {
@@ -55,10 +55,10 @@ function formatPeakHour(hour: number) {
 
 function languageCopy(names: string[]) {
   const [lead, second] = names
-  if (!lead) return { languageHeading: ['这一年写下的代码，','都留在了仓库里'], languageNote: '' }
-  if (!second) return { languageHeading: ['一整年下来，',`都在写 ${lead}`], languageNote: '把一门语言用透，省心又顺手。' }
-  if (names.length <= 3) return { languageHeading: [`主力是 ${lead}，`,`偶尔也写 ${second}`], languageNote: '工具不多，够解决手头的问题就好。' }
-  return { languageHeading: [`写过 ${names.length} 种语言，`,`最常用 ${lead}`], languageNote: '什么活配什么工具，不挑。' }
+  if (!lead) return { languageHeading: ['这一年写下的代码','都留在了仓库里'], languageNote: '' }
+  if (!second) return { languageHeading: ['一整年下来',`都在写 ${lead}`], languageNote: `今年几乎所有代码都用 ${lead} 完成，一门顺手的语言就够用。` }
+  if (names.length <= 3) return { languageHeading: [`主力用 ${lead}`,`也常搭配 ${second}`], languageNote: `平时主要写 ${lead}，遇到合适的场景也会切到 ${second}。` }
+  return { languageHeading: [`写过 ${names.length} 种语言`,`最常用 ${lead}`], languageNote: `根据不同项目的需要切换工具，${lead} 依然用得最顺手。` }
 }
 
 const labels = { collaboration:'开源协作', community:'社区关注', delivery:'版本交付', maker:'独立建仓', depth:'单仓深耕', light:'轻度记录', general:'年度记录' }
@@ -96,12 +96,12 @@ export function narrative(r: Report) {
   const highlights = ranked.filter(k => k !== first).slice(0,2)
   const general = `全年 ${c} 次提交，分布在 ${cycle.active} 个月里。大改动和小修补，都在这儿了。`
   const captions = {
-    collaboration: `${merged} 个 PR 合进了别人的主分支。能帮到陌生人的代码，总是格外有成就感。`,
-    community: `${followers} 个人点了关注。写公开项目最踏实的瞬间，大概就是发现真的有人在看。`,
-    delivery: `打下 ${releases} 个 Release 标签。写代码的人都知道，能把东西顺利发版有多不容易。`,
-    maker: `${c} 次提交，新开了 ${created} 个仓库。不是每个新坑都能填完，但至少都动了手。`,
-    depth: top ? `${percent}% 的提交都给了 ${top}。这一年，你把大部分耐心都留给了同一个项目。` : general,
-    light: `今年只推了 ${c} 次代码。GitHub 上安静的日子，大概都在忙屏幕之外的生活。`,
+    collaboration: `今年有 ${merged} 个 PR 合进了别人的仓库，你的代码帮到了更多人。`,
+    community: `${published} 个公开仓库收获了 ${followers} 位关注者，写下的东西一直有人在看。`,
+    delivery: `这一年一共发了 ${releases} 个正式版本，把阶段成果稳稳交了出去。`,
+    maker: `今年提交了 ${c} 次，新建了 ${created} 个仓库，不少想法都开始动工了。`,
+    depth: top ? `${top} 占了今年 ${percent}% 的提交，大部分精力都花在了这个项目上。` : general,
+    light: `今年一共推了 ${c} 次代码，GitHub 上安静的日子大概都在忙别的事。`,
     general,
   }
   const metrics = {
@@ -138,11 +138,11 @@ export function narrative(r: Report) {
   }
   const candidates = new Set([...priorities[first], ...highlights.flatMap(k => priorities[k]), ...Object.keys(facts) as Fact[]])
   const archive = [...candidates].filter(k => facts[k][1]).slice(0,3).map(k => ({label: facts[k][0], value: facts[k][1]}))
-  const intro = top && share >= .45 ? `开了不少仓库，但时间最终还是诚实地留给了 ${top}。`
-    : created >= 5 ? `今年新开了 ${created} 个仓库，回头看，花心思最多的还是这几个。`
-    : '按提交次数排下来，今年最常打开的几个仓库都在这儿。'
+  const intro = top && share >= .45 ? `今年碰过不少仓库，花时间最多的还是 ${top}。`
+    : created >= 5 ? `今年新开了 ${created} 个仓库，平时打交道最多的还是下面这几个。`
+    : '按提交次数排下来，今年最常打开的几个仓库都在下面。'
   return { scores, first, highlights, cycle, day, ...formatPeakHour(hour), kicker: labels[first],
     hero: { value,label,unit }, stats, caption: captions[first], repos: repos.filter(x => x.name?.trim()), repoTotal, intro,
     languages, ...languageCopy(languages), archive, title: `${r.year} 年度档案卡`,
-    command: `git commit -m "${r.year} done"`, ending: ['今年的代码先推到这里，','明年见。'] }
+    command: `git commit -m "${r.year} done"`, ending: ['今年的记录就到这里','明年再接着往下写'] }
 }

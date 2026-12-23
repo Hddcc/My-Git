@@ -139,9 +139,9 @@ export default function App() {
   return <main className={`app theme-${theme}`}>
     <header className="topbar"><span className="brand">YEAR IN GIT</span><span className="year-label">你的代码年度回顾</span></header>
     {!report || !story ? <section className="landing">
-      <div className="eyebrow">GITHUB WRAPPED · LOCAL FIRST</div>
+      <div className="eyebrow">GitHub 年度报告</div>
       <h1>这一年，<br /><em>你在 GitHub 上留下了什么？</em></h1>
-      <p className="lead">输入用户名，让公开的提交、项目和深夜编码记录，变成一份只属于你的年度报告。</p>
+      <p className="lead">输入用户名，根据公开的提交和项目生成年度报告。</p>
       <div className="form-card">
         <label>GitHub 用户名<input value={login} onChange={(e) => setLogin(e.target.value)} placeholder="例如 octocat" onKeyDown={(e) => e.key === 'Enter' && generate()} /></label>
         <div className="row"><label>报告年份<input type="number" min="2008" max={today.getFullYear()} value={year} onChange={(e) => setYear(Number(e.target.value))} /></label><label>时区<select value={timezone} onChange={(e) => setTimezone(e.target.value)}><option>Asia/Shanghai</option><option>Asia/Tokyo</option><option>Europe/London</option><option>America/New_York</option><option>UTC</option></select></label></div>
@@ -163,20 +163,17 @@ export default function App() {
       {showPrompt && <div className="prompt-panel"><div><b>生图提示词</b><button onClick={() => setShowPrompt(false)}>×</button></div><textarea value={prompt} readOnly /><button className="primary" onClick={() => navigator.clipboard.writeText(prompt)}>复制提示词</button></div>}
       <article className="poster" ref={posterRef}>
         <section className="poster-cover">
-          <div className="cover-top"><span className="stamp">GITHUB WRAPPED · {report.year}</span><span className="identity">VOL. {report.year}</span></div>
+          <div className="cover-top"><span className="identity">{report.year}</span></div>
           <div className="avatar" aria-label={report.user.login}>
             {report.user.login.charAt(0).toUpperCase()}
             {report.user.avatar_url && <img crossOrigin="anonymous" referrerPolicy="no-referrer" src={report.user.avatar_url} alt="" onError={e => { e.currentTarget.style.display = 'none' }} />}
           </div>
-          <p className="cover-kicker">{story.kicker}</p>
-          <h1 className="poster-title"><span>{report.year}</span><span><em>这一年的 Commit Log</em></span></h1>
-          <div className="cover-user"><b>@{report.user.login}</b><span>{report.user.name || 'GITHUB CREATOR'}</span><small>REPORT NO. {String(report.year).slice(-2)}-{report.user.login.slice(0, 3).toUpperCase()}</small></div>
-          <span className="cover-star">✳</span>
+          <h1 className="poster-title"><span>{report.year}</span><span><em>留在仓库里的这一年</em></span></h1>
+          <div className="cover-user"><b>@{report.user.login}</b></div>
         </section>
         <section className="poster-section score-section">
-          <div className="section-label"><span>01 / YOUR YEAR IN CODE</span><span>✳</span></div>
           <div className="score-card">
-            <p>{story.hero.label} · {story.kicker}</p>
+            <p>{story.hero.label}</p>
             <strong className="commit-number" style={story.hero.value >= 10000 ? {fontSize: 'clamp(32px, 10vw, 58px)'} : undefined}>{fmt(story.hero.value)}</strong>
             <h2>{story.hero.unit}</h2>
             {!!story.stats.length && <div className={`score-grid count-${story.stats.length}`}>
@@ -186,22 +183,18 @@ export default function App() {
           <p className="caption">{story.caption}</p>
         </section>
         <section className="poster-section rhythm-section">
-          <div className="section-label"><span>02 / YOUR CODING RHYTHM</span><span>{story.clock}</span></div>
           {story.clock && <><Heading lines={story.timeHeading} /><p className="repo-intro">{story.timeNote}</p></>}
-          {story.day && <div className="time-callout"><span>特别的一天</span><strong>{story.day}</strong><span>这一年提交最密的一天。那天是在赶截止日期，还是刚好调通了卡很久的报错？</span></div>}
-          <div className="chart-heading"><b>12 MONTHS / ACTIVITY</b><span>COMMIT PULSE</span></div>
+          {story.day && <div className="time-callout"><span>特别的一天</span><strong>{story.day}</strong><span>这一年提交最多的一天，那天是在赶进度，还是刚修好一个棘手的问题？</span></div>}
           <Chart months={report.months} peak={story.cycle.peak} />
           {story.cycle.note && <p className="rhythm-copy">{story.cycle.note}</p>}
-          <div className="rhythm-badges">{story.cycle.month && <span>✦ 最活跃月份　<b>{story.cycle.month}</b></span>}{report.longestStreak > 0 && <span>↗ 连续活跃　<b>{report.longestStreak} 天</b></span>}</div>
         </section>
         {story.repos.length > 0 && <section className="poster-section projects-section">
-          <div className="section-label"><span>03 / PLACES YOU RETURNED TO</span><span>TOP REPOS</span></div>
           <Heading lines={['这一年，','最常回去的仓库']} />
           <p className="repo-intro">{story.intro}</p>
           <div className="ranking-list">{story.repos.slice(0,5).map((repo,i) => {
             const percent = repo.commits / story.repoTotal * 100
             return <div className={`ranking-card ${i === 0 ? 'top-rank' : ''}`} key={repo.name}>
-              <div className="rank-line"><span className="rank-badge">{i === 0 ? '♛' : `0${i+1}`}</span><span className="repo-language"><i style={{background: ['#ff5a36','#2563eb','#b8a0ff','#80b918','#f4a261'][i]}}/>{repo.language || 'Project'}</span>{i === 0 && <b className="top-one">TOP 1</b>}</div>
+              <div className="rank-line"><span className="rank-badge">{i === 0 ? '♛' : `0${i+1}`}</span><span className="repo-language"><i style={{background: ['#ff5a36','#2563eb','#b8a0ff','#80b918','#f4a261'][i]}}/>{repo.language || '项目'}</span></div>
               <b className="rank-name">{repo.name}</b>
               <div className="rank-meta"><span>{fmt(repo.commits)} 次提交</span><span>{Math.round(percent)}%</span></div>
               <div className="progress-track"><i style={{width:`${percent}%`}}/></div>
@@ -209,21 +202,18 @@ export default function App() {
           })}</div>
         </section>}
         <section className="poster-section stack-section">
-          <div className="section-label"><span>04 / YOUR TOOLBOX</span><span>LANGUAGE STICKERS</span></div>
           <Heading lines={story.languageHeading} className="language-heading" />
           {story.languageNote && <p className="repo-intro">{story.languageNote}</p>}
           {!!story.languages.length && <div className="sticker-wall">{story.languages.slice(0,10).map((name,i) => <span className={`sticker sticker-${i%6}`} key={name}><i/>{name}</span>)}</div>}
-          <div className="profile-strip"><span>FOLLOWERS <b>{fmt(report.user.followers)}</b></span><span>FOLLOWING <b>{fmt(report.user.following)}</b></span><span>PUBLIC REPOS <b>{fmt(report.user.public_repos)}</b></span></div>
+          <div className="profile-strip"><span>关注者 <b>{fmt(report.user.followers)}</b></span><span>正在关注 <b>{fmt(report.user.following)}</b></span><span>公开仓库 <b>{fmt(report.user.public_repos)}</b></span></div>
         </section>
         <section className="poster-section ending-section">
-          <div className="section-label"><span>05 / THE LAST PAGE</span><span>SEE YOU NEXT YEAR</span></div>
-          <code className="commit-command">{story.command}</code>
           <Heading lines={story.ending} />
           {!!story.archive.length && <div className="personality-card archive-card">
             <span>{story.title}</span>
             {story.archive.map(item => <div key={item.label}><span>{item.label}</span><b>{item.value}</b></div>)}
           </div>}
-          <div className="ticket-footer"><div className="barcode"/><div><b>YEAR IN GIT</b><span>GENERATED {today.toLocaleDateString('zh-CN')}</span></div><span className="ticket-no">YIG · {report.year}</span></div>
+          <div className="ticket-footer"><div className="barcode"/><div><b>YEAR IN GIT</b><span>{today.toLocaleDateString('zh-CN')}</span></div></div>
         </section>
       </article>
     </section>}
