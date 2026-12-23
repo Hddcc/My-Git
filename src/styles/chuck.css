@@ -446,7 +446,9 @@
   left: -9999px;
   top: 0;
   pointer-events: none;
-  opacity: 0;
+  /* Keep the export DOM paintable: modern-screenshot rasterizes this node directly.
+     Moving it off-screen prevents visual duplication without making its text/data transparent. */
+  opacity: 1;
 }
 
 .flat-card-export {
