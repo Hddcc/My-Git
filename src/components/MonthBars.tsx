@@ -1,0 +1,36 @@
+interface MonthBarsProps {
+  months: number[]
+  peak: number
+}
+
+export function MonthBars({ months, peak }: MonthBarsProps) {
+  return (
+    <div className="lc-bars">
+      {months.map((n, i) => {
+        const high = n === peak && peak > 0
+        const ratio = n / Math.max(1, peak)
+        return (
+          <div
+            className={`lc-bar-col ${high ? 'is-peak' : ''}`.trim()}
+            key={i}
+            aria-label={`${i + 1} 月 ${n} 次提交`}
+          >
+            <span className="lc-bar-val">
+              {high && <i className="lc-max-tag">峰值</i>}
+              <b>{n >= 10000 ? `${Math.round(n / 1000)}k` : n}</b>
+            </span>
+            <div className="lc-bar-well">
+              <div
+                className="lc-bar-fill"
+                style={{
+                  height: `${n === 0 ? 6 : Math.max(12, Math.round(ratio * 100))}%`,
+                }}
+              />
+            </div>
+            <span className="lc-bar-month">{i + 1}月</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
