@@ -46,6 +46,7 @@ export type Report = {
   hours: number[]
   longestStreak: number
   mostActiveDate: string
+  daily: Record<string, number>
   languages: { name: string; count: number }[]
   repos: Repo[]
   warnings: string[]
@@ -290,6 +291,7 @@ export async function collect(
       hours,
       longestStreak,
       mostActiveDate,
+      daily: Object.fromEntries(days),
       languages,
       repos,
       warnings,
@@ -415,6 +417,7 @@ export async function collect(
       hours,
       longestStreak,
       mostActiveDate,
+      daily: Object.fromEntries(days),
       languages,
       repos: repos.sort((a, b) => b.commits - a.commits),
       warnings,

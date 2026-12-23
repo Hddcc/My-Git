@@ -1,6 +1,6 @@
 import type { CardSlice, SlicedDeck } from '../types/deck'
+import { calendar } from '../narrative'
 import { fmtNum } from '../utils/sliceDeck'
-import { HourStrip } from './HourStrip'
 import { CardMedalCrest, SixAxisRadar } from './MedalEmblems'
 import { MonthBars } from './MonthBars'
 
@@ -10,297 +10,113 @@ interface PosterSectionProps {
   standalone?: boolean
 }
 
-function metricLabel(report: SlicedDeck['report'], key: string, value: number): string {
-  return report.unavailableMetrics?.includes(key) ? '暂不可用' : fmtNum(value)
+const pct = (n: number) => `${n < .1 && n > 0 ? '<0.1' : +n.toFixed(1)}%`
+
+function Heatmap({ deck }: { deck: SlicedDeck }) {
+  const days = calendar(deck.report)
+  const peak = Math.max(1, ...days)
+  return <div className="mag-heatmap" aria-label="年度贡献热力图">
+    <div className="mag-heat-cells">{days.map((n, i) => <i key={i} data-level={Math.ceil(n * 4 / peak)} title={`${n} 次提交`} />)}</div>
+  </div>
 }
 
-export function PosterCardFront({
-  deck,
-  card,
-  standalone = false,
-}: PosterSectionProps) {
+export function PosterCardFront({ deck, card, standalone = false }: PosterSectionProps) {
   const { report, story, hourPeak, dimensions } = deck
-  const langTotal = Math.max(
-    1,
-    report.languages.slice(0, 5).reduce((acc, item) => acc + item.count, 0)
-  )
+  const [lead, ...rest] = story.languages
+  const streak = report.longestStreak >= 3
 
   return (
-    <section
-      className={`lc-card lc-card-${card.id} ${standalone ? 'is-standalone' : 'is-stacked'}`}
-      style={{ '--card-accent': card.accentHex } as React.CSSProperties}
-    >
-      {/* Clean User-Facing Chapter Header */}
-      <header className="lc-card-top">
-        <span className="lc-tier-badge">{card.chapter}</span>
-        {standalone && (
-          <span className="lc-serial">
-            {card.slotLabel} / {String(card.total).padStart(2, '0')}
-          </span>
-        )}
+    <section className={`lc-card magazine-face lc-card-${card.id} ${standalone ? 'is-standalone' : 'is-stacked'}`}>
+      <header className="mag-card-head">
+        <span>{card.chapter}</span>
+        <span className="mag-head-rule" />
+        <span>{report.year} · {String(card.index + 1).padStart(2, '0')}</span>
       </header>
 
-      {/* 01: 年度名片 */}
-      {card.id === 'cover' && (
-        <div className="lc-body lc-cover-body">
-          <div className="lc-avatar-halo">
-            <svg className="lc-halo-ring" viewBox="0 0 140 140" aria-hidden="true">
-              <polygon
-                points="70,5 127,37 127,103 70,135 13,103 13,37"
-                fill="none"
-                stroke="url(#halo-grad)"
-                strokeWidth="2.2"
-              />
-              <circle
-                cx="70"
-                cy="70"
-                r="52"
-                fill="none"
-                stroke="rgba(245,196,105,0.35)"
-                strokeDasharray="4 4"
-              />
-              <defs>
-                <linearGradient id="halo-grad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#FFF7D6" />
-                  <stop offset="50%" stopColor="#F5C469" />
-                  <stop offset="100%" stopColor="#B4781A" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="lc-avatar" aria-label={report.user.login}>
-              {report.user.login.charAt(0).toUpperCase()}
-              {report.user.avatar_url && (
-                <img
-                  crossOrigin="anonymous"
-                  referrerPolicy="no-referrer"
-                  src={report.user.avatar_url}
-                  alt=""
-                  onError={e => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              )}
-            </div>
-            <span className="lc-year-ribbon">{report.year} · {deck.periodLabel}</span>
-          </div>
-
-          <div className="lc-cover-titles">
-            <span className="lc-handle">@{report.user.login}</span>
-            <h1>{story.kicker}</h1>
-            <p>留在仓库里的这一年 · {story.caption}</p>
-          </div>
-
-          <div className="lc-pedestal-row">
-            <div className="lc-pedestal-item">
-              <b>{fmtNum(report.totals.commits)}</b>
-              <span>年度提交</span>
-            </div>
-            <div className="lc-pedestal-item">
-              <b>{story.cycle.active} 个月</b>
-              <span>活跃月份</span>
-            </div>
-            <div className="lc-pedestal-item">
-              <b>{report.longestStreak} 天</b>
-              <span>最长连续提交</span>
-            </div>
-          </div>
+      {card.id === 'cover' && <div className="mag-body mag-cover">
+        <div className="mag-cover-meta">GITHUB WRAPPED <span>{deck.periodLabel}</span></div>
+        <div className="mag-avatar">{report.user.login.charAt(0).toUpperCase()}
+          {report.user.avatar_url && <img crossOrigin="anonymous" referrerPolicy="no-referrer" src={report.user.avatar_url} alt="" onError={e => { e.currentTarget.hidden = true }} />}
         </div>
-      )}
-
-      {/* 02: 年度足迹 */}
-      {card.id === 'score' && (
-        <div className="lc-body lc-score-body">
-          <div className="lc-crest-row">
-            <CardMedalCrest kind="score" />
-            <div>
-              <span className="lc-sub-eyebrow">{story.hero.label}</span>
-              <div className="lc-hero-metric">
-                <strong>{fmtNum(story.hero.value)}</strong>
-                <span>{story.hero.unit}</span>
-              </div>
-            </div>
-          </div>
-
-          {!!story.stats.length && (
-            <div className="lc-bento-grid">
-              {story.stats.map(item => (
-                <div className="lc-bento-tile" key={item.label}>
-                  <b>{item.value}</b>
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="lc-quote-box">
-            <p>{story.caption}</p>
-          </div>
+        <div className="mag-cover-title">
+          <span className="mag-year">{report.year}</span>
+          <h1>留在仓库里的这一年</h1>
+          <b>@{report.user.login}</b>
+          {report.user.name && <span>{report.user.name}</span>}
         </div>
-      )}
-
-      {/* 03: 代码时刻 */}
-      {card.id === 'rhythm' && (
-        <div className="lc-body lc-rhythm-body">
-          <div className="lc-rhythm-hero">
-            <CardMedalCrest kind="rhythm" />
-            <div>
-              <h2>
-                {story.clock
-                  ? story.timeHeading.join('').replace(' / ', ' · ')
-                  : '十二个月的提交节律'}
-              </h2>
-              <p>{story.timeNote || story.cycle.note || '每一次推送都留在了时间轴上。'}</p>
-            </div>
-          </div>
-
-          <div className="lc-streak-chips">
-            <div className="lc-chip">
-              <span>最长连续提交</span>
-              <b>{report.longestStreak} 天</b>
-            </div>
-            {story.day && (
-              <div className="lc-chip">
-                <span>提交最多的一天</span>
-                <b>{story.day}</b>
-              </div>
-            )}
-          </div>
-
-          <MonthBars months={report.months} peak={story.cycle.peak} />
-          <HourStrip hours={report.hours} peak={hourPeak} />
+        <Heatmap deck={deck} />
+        <div className="mag-cover-facts">
+          <div><b>{fmtNum(report.totals.commits)}</b><span>年度提交</span></div>
+          <div><b>{story.cycle.active}</b><span>活跃月份</span></div>
+          <div><b>{report.longestStreak} 天</b><span>最长连续提交</span></div>
         </div>
-      )}
+      </div>}
 
-      {/* 04: 主力仓库 */}
-      {card.id === 'repos' && (
-        <div className="lc-body lc-repos-body">
-          <div className="lc-rhythm-hero">
-            <CardMedalCrest kind="repos" />
-            <div>
-              <h2>这一年，最常回去的仓库</h2>
-              <p>{story.repos.length > 0 ? story.intro : '今年公开的自有仓库里还没有提交记录。'}</p>
-            </div>
-          </div>
-
-          {story.repos.length > 0 ? (
-            <div className="lc-repo-list">
-              {story.repos.slice(0, 4).map((repo, i) => {
-                const percent = story.repoTotal
-                  ? Math.round((repo.commits / story.repoTotal) * 100)
-                  : 0
-                return (
-                  <div
-                    className={`lc-repo-item ${i === 0 ? 'is-mvp' : ''}`.trim()}
-                    key={repo.name}
-                  >
-                    <div className="lc-repo-head">
-                      <span className="lc-repo-rank">{i === 0 ? '♛' : `0${i + 1}`}</span>
-                      <b className="lc-repo-name">{repo.name}</b>
-                      <span className="lc-repo-commits">{fmtNum(repo.commits)} 次提交</span>
-                    </div>
-                    <div className="lc-repo-bar">
-                      <i style={{ width: `${Math.max(5, percent)}%` }} />
-                    </div>
-                    <div className="lc-repo-sub">
-                      <span>{repo.language || '项目'}</span>
-                      <span>占今年提交 {percent}%</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="lc-empty-vault">
-              <b>{fmtNum(report.user.public_repos)} 个公开仓库</b>
-              <span>私有仓库与未推送的本地提交不计入公开统计</span>
-            </div>
-          )}
+      {card.id === 'score' && <div className="mag-body mag-score">
+        <h2>这一年，留下了多少代码</h2>
+        <div className="mag-feature">
+          <span>{story.hero.label}</span>
+          <div><strong>{fmtNum(story.hero.value)}</strong><b>{story.hero.unit}</b></div>
+          <p>{story.caption}</p>
         </div>
-      )}
+        {!!story.stats.length && <div className="mag-stats">
+          {story.stats.map(item => <div key={item.label}><b>{item.value}</b><span>{item.label}</span></div>)}
+        </div>}
+        <div className="mag-score-note"><span>年度记录</span><i />{story.kicker}</div>
+      </div>}
 
-      {/* 05: 常用语言 */}
-      {card.id === 'stack' && (
-        <div className="lc-body lc-stack-body">
-          <div className="lc-rhythm-hero">
-            <CardMedalCrest kind="stack" />
-            <div>
-              <h2>{story.languageHeading.join('，')}</h2>
-              <p>{story.languageNote || '这一年写下的代码，都留在了仓库里。'}</p>
-            </div>
-          </div>
-
-          {report.languages.length > 0 && (
-            <div className="lc-spectrum-bar" aria-label="语言提交占比">
-              {report.languages.slice(0, 5).map((lang, i) => (
-                <i
-                  key={lang.name}
-                  style={{
-                    width: `${Math.max(8, (lang.count / langTotal) * 100)}%`,
-                    background: `var(--lang-color-${(i % 6) + 1})`,
-                  }}
-                  title={`${lang.name}`}
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="lc-lang-pills">
-            {(story.languages.length ? story.languages.slice(0, 6) : ['代码与文档']).map(
-              (name, i) => (
-                <span className="lc-lang-pill" key={name}>
-                  <i style={{ background: `var(--lang-color-${(i % 6) + 1})` }} />
-                  <b>{name}</b>
-                </span>
-              )
-            )}
-          </div>
-
-          <div className="lc-pedestal-row lc-social-row">
-            <div className="lc-pedestal-item">
-              <b>{metricLabel(report, 'followers', report.user.followers)}</b>
-              <span>关注者</span>
-            </div>
-            <div className="lc-pedestal-item">
-              <b>{metricLabel(report, 'following', report.user.following)}</b>
-              <span>正在关注</span>
-            </div>
-            <div className="lc-pedestal-item">
-              <b>{fmtNum(report.user.public_repos)}</b>
-              <span>公开仓库</span>
-            </div>
-          </div>
+      {card.id === 'rhythm' && <div className="mag-body mag-rhythm">
+        <h2>代码，也有自己的节奏</h2>
+        {(story.clock || story.timeHeading.length > 0) && <div className="mag-time">
+          {story.clock && <strong>{story.clock}</strong>}
+          <p>{story.timeHeading.join('，')}</p>
+          {story.timeNote && <span>{story.timeNote}</span>}
+        </div>}
+        {!!story.day && <div className="mag-day"><span>最忙碌的一天</span><b>{story.day}</b></div>}
+        <MonthBars months={report.months} peak={story.cycle.peak} />
+        <div className="mag-rhythm-bottom">
+          <div><span>{streak ? '最长连续提交' : '全年活跃月份'}</span><b>{streak ? `${report.longestStreak} 天` : `${story.cycle.active} 个月`}</b></div>
+          <p>{story.cycle.note}</p>
         </div>
-      )}
+        {hourPeak > 0 && <div className="mag-hours">一天之中，常在 <b>{story.clock || '那段时间'}</b> 写下代码</div>}
+      </div>}
 
-      {/* 06: 年度收官 */}
-      {card.id === 'archive' && (
-        <div className="lc-body lc-archive-body">
-          <div className="lc-archive-heading">
-            <h2>{story.ending.join('，')}</h2>
+      {card.id === 'repos' && <div className="mag-body mag-repos">
+        <h2>这一年，花心思最多的项目</h2>
+        <p className="mag-intro">{story.intro}</p>
+        {story.repos.length ? <div className="mag-repo-list">{story.repos.slice(0, 5).map((repo, i) => {
+          const share = repo.commits * 100 / Math.max(1, story.repoTotal)
+          return <div className="mag-repo" key={repo.name}>
+            <div className="mag-repo-heading"><span>{String(i + 1).padStart(2, '0')}</span><b title={repo.name}>{repo.name}</b><strong>{pct(share)}</strong></div>
+            <div className="mag-track"><i style={{ width: `${share}%` }} /></div>
+            <div className="mag-repo-meta"><span>{repo.language || '项目'}</span><span>{fmtNum(repo.commits)} 次提交</span></div>
           </div>
+        })}</div> : <div className="mag-empty">今年公开仓库里还没有提交记录。</div>}
+      </div>}
 
-          <div className="lc-radar-wrap">
-            <SixAxisRadar dimensions={dimensions} />
-          </div>
-
-          {!!story.archive.length && (
-            <div className="lc-archive-kv">
-              {story.archive.map(item => (
-                <div key={item.label}>
-                  <span>{item.label}</span>
-                  <b>{item.value}</b>
-                </div>
-              ))}
-            </div>
-          )}
+      {card.id === 'stack' && <div className="mag-body mag-stack">
+        <h2>{story.languageHeading.join('，')}</h2>
+        {lead ? <>
+          <div className="mag-language-feature"><span>最常用语言</span><div><strong>{lead.name}</strong><b>{pct(lead.percent)}</b></div><p>{story.languageNote}</p><div className="mag-track"><i style={{ width: `${lead.percent}%` }} /></div></div>
+          {!!rest.length && <div className="mag-language-list"><p>{story.secondaryNote}</p>{rest.slice(0, 5).map(lang => <div key={lang.name}><b>{lang.name}</b><div className="mag-track"><i style={{ width: `${lang.percent}%` }} /></div><span>{pct(lang.percent)}</span></div>)}</div>}
+        </> : <p>这一年写下的代码，都留在了仓库里。</p>}
+        <div className="mag-cover-facts mag-social-facts">
+          <div><b>{report.user.followers.toLocaleString('zh-CN')}</b><span>关注者</span></div>
+          <div><b>{report.user.following.toLocaleString('zh-CN')}</b><span>正在关注</span></div>
+          <div><b>{report.user.public_repos.toLocaleString('zh-CN')}</b><span>公开仓库</span></div>
         </div>
-      )}
+      </div>}
 
-      {/* Clean Shareable Card Watermark Footer (No fake hashes, no mismatched system date) */}
-      <footer className="lc-card-foot">
-        <span>@{report.user.login}</span>
-        <span>{deck.periodLabel}</span>
-      </footer>
+      {card.id === 'archive' && <div className="mag-body mag-archive">
+        <h2>{story.ending.join('，')}</h2>
+        <div className="mag-archive-copy">愿明年敲下的每一行代码，都能顺顺利利跑通。</div>
+        {!!story.archive.length && <div className="mag-archive-facts">{story.archive.map(item => <div key={item.label}><span>{item.label}</span><b title={String(item.value)}>{item.value}</b></div>)}</div>}
+        <div className="mag-radar"><SixAxisRadar dimensions={dimensions} /></div>
+        <footer><i /><span>YEAR IN GIT · {report.year}</span><b>@{report.user.login}</b></footer>
+      </div>}
+
+      <footer className="mag-card-foot"><span>@{report.user.login}</span><span>{deck.periodLabel}</span></footer>
+      <span className="mag-paper-number" aria-hidden="true">{String(card.index + 1).padStart(2, '0')}</span>
     </section>
   )
 }
@@ -313,45 +129,16 @@ interface CardBackplateProps {
 
 export function PosterCardBack({ deck, card, compact = false }: CardBackplateProps) {
   const { report, story, dimensions } = deck
-
   return (
-    <div
-      className={`lc-card-back ${compact ? 'is-ring-back' : ''}`}
-      style={{ '--card-accent': card.accentHex } as React.CSSProperties}
-    >
+    <div className={`lc-card-back ${compact ? 'is-ring-back' : ''}`}>
       <div className="lc-back-ornament-frame">
-        <div className="lc-back-top">
-          <span>{report.year} · {deck.periodLabel}</span>
-          <span>{card.slotLabel} / {String(card.total).padStart(2, '0')}</span>
-        </div>
-
-        <div className="lc-back-center">
-          <CardMedalCrest kind={card.id} />
-          <strong>{card.title}</strong>
-          <span className="lc-back-handle">@{report.user.login}</span>
-        </div>
-
-        {!compact && (
-          <div className="lc-back-telemetry">
-            <div className="lc-back-dims-title">
-              <span>年度活跃维度分布</span>
-              <b>{story.kicker}</b>
-            </div>
-            {dimensions.map(dim => (
-              <div className="lc-back-dim-row" key={dim.key}>
-                <span>{dim.label}</span>
-                <div className="lc-back-dim-track">
-                  <i style={{ width: `${Math.round(dim.ratio * 100)}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="lc-back-foot">
-          <span>@{report.user.login}</span>
-          <span>YEAR IN GIT</span>
-        </div>
+        <div className="lc-back-top"><span>{report.year} · {deck.periodLabel}</span><span>{card.slotLabel} / {String(card.total).padStart(2, '0')}</span></div>
+        <div className="lc-back-center"><CardMedalCrest kind={card.id} /><strong>{card.title}</strong><span className="lc-back-handle">@{report.user.login}</span></div>
+        {!compact && <div className="lc-back-telemetry">
+          <div className="lc-back-dims-title"><span>年度活跃维度分布</span><b>{story.kicker}</b></div>
+          {dimensions.map(dim => <div className="lc-back-dim-row" key={dim.key}><span>{dim.label}</span><div className="lc-back-dim-track"><i style={{ width: `${Math.round(dim.ratio * 100)}%` }} /></div></div>)}
+        </div>}
+        <div className="lc-back-foot"><span>@{report.user.login}</span><span>YEAR IN GIT</span></div>
       </div>
     </div>
   )

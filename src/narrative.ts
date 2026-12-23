@@ -1,5 +1,15 @@
 import type { Report } from './collect'
 
+export function calendar({daily, year}: Pick<Report,'daily'|'year'>) {
+  const cells = Array<number>(364).fill(0)
+  for (const [date,count] of Object.entries(daily || {})) {
+    const index = (Date.parse(date) - Date.UTC(year,0,1)) / 86400000
+    cells[Math.min(index,363)] += count
+  }
+  return cells
+}
+
+
 const sum = (values: number[]) => values.reduce((a,b) => a + b, 0)
 const ratio = (a: number, b: number) => b ? a / b : 0
 const log = (n: number) => Math.log2(1 + n)
@@ -53,12 +63,16 @@ function formatPeakHour(hour: number) {
   return { clock, timeHeading: [clock + suffix, line], timeNote }
 }
 
-function languageCopy(names: string[]) {
-  const [lead, second] = names
-  if (!lead) return { languageHeading: ['这一年写下的代码','都留在了仓库里'], languageNote: '' }
-  if (!second) return { languageHeading: ['一整年下来',`都在写 ${lead}`], languageNote: `今年几乎所有代码都用 ${lead} 完成，一门顺手的语言就够用。` }
-  if (names.length <= 3) return { languageHeading: [`主力用 ${lead}`,`也常搭配 ${second}`], languageNote: `平时主要写 ${lead}，遇到合适的场景也会切到 ${second}。` }
-  return { languageHeading: [`写过 ${names.length} 种语言`,`最常用 ${lead}`], languageNote: `根据不同项目的需要切换工具，${lead} 依然用得最顺手。` }
+function languageCopy(data: Report['languages']) {
+  const valid = data.filter(x => x.name?.trim() && x.count > 0).sort((a,b) => b.count-a.count)
+  const total = sum(valid.map(x => x.count))
+  const languages = valid.map(x => ({name:x.name.trim(), percent:100*x.count/total}))
+  const lead = languages[0]?.name
+  const others = languages.slice(1).map(x => x.name).join('、')
+  const languageHeading = !lead ? ['这一年写下的代码','都留在了仓库里'] : !others ? ['一整年下来',`都在写 ${lead}`] : languages.length <= 3 ? [`主力用 ${lead}`,`也常搭配 ${languages[1].name}`] : [`写过 ${languages.length} 种语言`,`最常用 ${lead}`]
+  const languageNote = !lead ? '' : !others ? `一整年都在和 ${lead} 打交道，想必你对它已经熟门熟路了。` : `在用过的 ${languages.length} 种语言里，${lead} 的频率最高，想必你为了掌握它花了不少时间和心思。`
+  const secondaryNote = others ? `遇到合拍的场景，你也会顺手拉上 ${others} 一起帮忙。` : ''
+  return { languages, lead, languageHeading, languageNote, secondaryNote }
 }
 
 const labels = { collaboration:'开源协作', community:'社区关注', delivery:'版本交付', maker:'独立建仓', depth:'单仓深耕', light:'轻度记录', general:'年度记录' }
@@ -75,8 +89,8 @@ export function narrative(r: Report) {
   const top = repos[0]?.name?.trim()
   const share = ratio(repos[0]?.commits || 0, repoTotal)
   const percent = Math.round(share * 100)
-  const languages = r.languages.map(x => x?.name?.trim()).filter(Boolean)
-  const lead = languages[0]
+  const language = languageCopy(r.languages)
+  const lead = language.lead
 
   // Threshold bonuses outweigh small differences in raw activity across dimensions.
   const scores = {
@@ -143,6 +157,6 @@ export function narrative(r: Report) {
     : '按提交次数排下来，今年最常打开的几个仓库都在下面。'
   return { scores, first, highlights, cycle, day, ...formatPeakHour(hour), kicker: labels[first],
     hero: { value,label,unit }, stats, caption: captions[first], repos: repos.filter(x => x.name?.trim()), repoTotal, intro,
-    languages, ...languageCopy(languages), archive, title: `${r.year} 年度档案卡`,
+    ...language, archive, title: `${r.year} 年度档案卡`,
     command: `git commit -m "${r.year} done"`, ending: ['今年的记录就到这里','明年再接着往下写'] }
 }
