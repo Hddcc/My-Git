@@ -3,8 +3,8 @@ import type { Report } from './collect'
 export function calendar({daily, year}: Pick<Report,'daily'|'year'>) {
   const cells = Array<number>(364).fill(0)
   for (const [date,count] of Object.entries(daily || {})) {
-    const index = (Date.parse(date) - Date.UTC(year,0,1)) / 86400000
-    cells[Math.min(index,363)] += count
+    const index = Math.floor((Date.parse(date) - Date.UTC(year,0,1)) / 86400000)
+    if (index >= 0) cells[Math.min(index,363)] += count
   }
   return cells
 }

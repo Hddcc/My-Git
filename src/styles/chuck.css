@@ -443,11 +443,12 @@
 /* Offscreen Retina Export */
 .offscreen-capture {
   position: fixed;
-  left: -9999px;
+  left: 0;
   top: 0;
+  z-index: -10;
   pointer-events: none;
-  /* Keep the export DOM paintable: modern-screenshot rasterizes this node directly.
-     Moving it off-screen prevents visual duplication without making its text/data transparent. */
+  /* Keep the export DOM paintable. It is behind the app instead of being moved
+     outside the viewport, because some DOM rasterizers omit off-screen descendants. */
   opacity: 1;
 }
 

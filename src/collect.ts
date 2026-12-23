@@ -46,7 +46,7 @@ export type Report = {
   hours: number[]
   longestStreak: number
   mostActiveDate: string
-  daily: Record<string, number>
+  daily?: Record<string, number>
   languages: { name: string; count: number }[]
   repos: Repo[]
   warnings: string[]
@@ -84,7 +84,8 @@ export async function collect(
   token: string,
   progress: (s: string) => void
 ): Promise<Report> {
-  const cacheKey = `year-in-git:v5:${login.trim().toLowerCase()}:${year}:${timezone}`
+  // v6 refreshes reports created before daily commit data was added.
+  const cacheKey = `year-in-git:v6:${login.trim().toLowerCase()}:${year}:${timezone}`
   const useCache = !token && year < new Date().getFullYear()
   if (useCache && typeof sessionStorage !== 'undefined') {
     const cached = sessionStorage.getItem(cacheKey)
