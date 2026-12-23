@@ -179,7 +179,7 @@ export function CardMedalCrest({ kind }: { kind: CardKind }) {
 export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
   const cx = 140
   const cy = 112
-  const maxR = 68
+  const maxR = 84
   const levels = [0.33, 0.66, 1]
 
   const pointAt = (idx: number, ratio: number) => {
@@ -198,7 +198,7 @@ export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
     .join(' ')
 
   return (
-    <svg className="radar-chart-svg" viewBox="0 0 280 224" aria-label="年度开发者六维能力星图">
+    <svg className="radar-chart-svg" viewBox="0 0 280 224" preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图">
       <defs>
         <linearGradient id="radar-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.48" />
