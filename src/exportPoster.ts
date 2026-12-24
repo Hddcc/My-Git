@@ -65,11 +65,11 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
     await nextFrame()
 
     const height = clone.scrollHeight
-    // Leave the corners transparent; the front paints its own paper background.
     const png = await domToPng(clone, {
       width,
       height,
       scale,
+      backgroundColor,
       font: false,
       filter: node => !(node instanceof HTMLImageElement) || node.naturalWidth > 0,
     })
