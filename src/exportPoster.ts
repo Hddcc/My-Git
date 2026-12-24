@@ -4,8 +4,13 @@ const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() =>
 
 export async function exportPoster(poster: HTMLElement, backgroundColor: string) {
   const isWarmGilded = poster.classList.contains('theme-gilded')
+  const isDarkScore =
+    (poster.classList.contains('theme-sapphire') ||
+      poster.classList.contains('theme-emerald') ||
+      poster.classList.contains('theme-obsidian')) &&
+    !!poster.querySelector('.lc-card-score')
 
-  if (!isWarmGilded) {
+  if (!isWarmGilded && !isDarkScore) {
     const images = Array.from(poster.querySelectorAll('img'))
     await Promise.all([document.fonts.ready, Promise.allSettled(images.map(img => img.decode()))])
     const width = poster.offsetWidth
@@ -36,6 +41,10 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
   const scale = 2
   const captureHost = document.createElement('div')
   const clone = poster.cloneNode(true) as HTMLElement
+  const freezeStyle = isDarkScore ? document.createElement('style') : null
+  if (freezeStyle) {
+    freezeStyle.textContent = '.lc-card-score,.lc-card-score::before,.lc-card-score::after,.lc-card-score *,.lc-card-score *::before,.lc-card-score *::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
+  }
 
   captureHost.setAttribute('aria-hidden', 'true')
   Object.assign(captureHost.style, {
@@ -55,6 +64,7 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
     perspective: 'none',
     filter: 'none',
   })
+  if (freezeStyle) captureHost.appendChild(freezeStyle)
   captureHost.appendChild(clone)
   document.body.appendChild(captureHost)
 

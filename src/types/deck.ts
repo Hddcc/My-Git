@@ -25,8 +25,8 @@ export const THEMES = {
   gilded: {
     label: '暖白鎏金',
     background: '#F6F2EA',
-    accent: '#B85334',
-    ink: '#2C2825',
+    accent: '#9E7030',
+    ink: '#26221E',
   },
 } as const
 

@@ -29,11 +29,8 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
   const warmTimeHeading = warmMagazine
     ? story.timeHeading.map(part => part.replace(/\s*\/\s*/g, ' ').trim())
     : story.timeHeading
-  const warmCycleNote = warmMagazine && report.longestStreak >= 7
-    ? story.cycle.note.replace(
-        `最久连续提交了 ${report.longestStreak} 天，一直没让绿格子断档。`,
-        `最久连续提交 ${report.longestStreak} 天，绿格子一直没断。`
-      )
+  const warmCycleNote = warmMagazine && streak
+    ? story.cycle.note.replace(/最久连续提交了 \d+ 天，一直没让绿格子断档。$/, '')
     : story.cycle.note
   const ending = warmMagazine ? ['今年的记录先到这', '明年接着往下写'] : story.ending
   const warmScoreStats = [
@@ -43,6 +40,12 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
     { label: '新建仓库', value: fmtNum(report.totals.createdRepositories) },
   ]
   const scoreStats = warmMagazine ? warmScoreStats : story.stats
+  const repos = story.repos.slice(0, warmMagazine ? 4 : 5)
+  const secondaryLanguages = rest.slice(0, warmMagazine ? 3 : 5)
+  const repoDensity = !warmMagazine || !repos.length ? ''
+    : repos.length === 1 ? ' is-repo-1' : repos.length <= 3 ? ' is-repo-2-3' : ' is-repo-4'
+  const languageDensity = !warmMagazine || !lead ? ''
+    : !secondaryLanguages.length ? ' is-lang-1' : secondaryLanguages.length === 1 ? ' is-lang-2' : ' is-lang-3-4'
 
   return (
     <section className={`lc-card magazine-face lc-card-${card.id} ${standalone ? 'is-standalone' : 'is-stacked'}`}>
@@ -81,17 +84,18 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         {!!scoreStats.length && <div className="mag-stats">
           {scoreStats.map(item => <div key={item.label}><b>{item.value}</b><span>{item.label}</span></div>)}
         </div>}
-        <div className="mag-score-note"><span>年度记录</span><i />{story.kicker}</div>
+        {!warmMagazine && <div className="mag-score-note"><span>年度记录</span><i />{story.kicker}</div>}
       </div>}
 
       {card.id === 'rhythm' && <div className="mag-body mag-rhythm">
         <h2>代码，也有自己的节奏</h2>
-        {(story.clock || story.timeHeading.length > 0) && <div className="mag-time">
+        {(story.clock || story.timeHeading.length > 0 || (warmMagazine && (story.day || story.timeNote))) && <div className="mag-time">
           {story.clock && <strong>{story.clock}</strong>}
-          <p>{warmTimeHeading.join('，')}</p>
+          {warmMagazine && !!story.day && <div className="mag-day"><span>最忙碌的一天</span><b>{story.day}</b></div>}
+          {(!warmMagazine || (!story.timeNote && warmTimeHeading.length > 0)) && <p>{warmTimeHeading.join('，')}</p>}
           {story.timeNote && <span>{story.timeNote}</span>}
         </div>}
-        {!!story.day && <div className="mag-day"><span>最忙碌的一天</span><b>{story.day}</b></div>}
+        {!warmMagazine && !!story.day && <div className="mag-day"><span>最忙碌的一天</span><b>{story.day}</b></div>}
         <MonthBars months={report.months} peak={story.cycle.peak} warmMagazine={warmMagazine} />
         <div className="mag-rhythm-bottom">
           <div><span>{streak ? '最长连续提交' : '全年活跃月份'}</span><b>{streak ? `${report.longestStreak} 天` : `${story.cycle.active} 个月`}</b></div>
@@ -100,10 +104,10 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         {!warmMagazine && hourPeak > 0 && <div className="mag-hours">一天之中，常在 <b>{story.clock || '那段时间'}</b> 写下代码</div>}
       </div>}
 
-      {card.id === 'repos' && <div className="mag-body mag-repos">
+      {card.id === 'repos' && <div className={`mag-body mag-repos${repoDensity}`}>
         <h2>这一年，花心思最多的项目</h2>
         <p className="mag-intro">{story.intro}</p>
-        {story.repos.length ? <div className="mag-repo-list">{story.repos.slice(0, 5).map((repo, i) => {
+        {repos.length ? <div className="mag-repo-list">{repos.map((repo, i) => {
           const share = repo.commits * 100 / Math.max(1, story.repoTotal)
           return <div className={`mag-repo mag-repo-rank-${i + 1}`} key={repo.name}>
             <div className="mag-repo-heading"><span>{String(i + 1).padStart(2, '0')}</span><b title={repo.name}>{repo.name}</b><strong>{pct(share)}</strong></div>
@@ -113,11 +117,11 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         })}</div> : <div className="mag-empty">今年公开仓库里还没有提交记录。</div>}
       </div>}
 
-      {card.id === 'stack' && <div className="mag-body mag-stack">
+      {card.id === 'stack' && <div className={`mag-body mag-stack${languageDensity}`}>
         <h2>{story.languageHeading.join('，')}</h2>
         {lead ? <>
           <div className="mag-language-feature"><span>最常用语言</span><div><strong>{lead.name}</strong><b>{pct(lead.percent)}</b></div><p>{story.languageNote}</p><div className="mag-track"><i style={{ width: `${lead.percent}%` }} /></div></div>
-          {!!rest.length && <div className="mag-language-list"><p>{story.secondaryNote}</p>{rest.slice(0, 5).map((lang, i) => <div className={`mag-language-rank-${i + 2}`} key={lang.name}><b>{lang.name}</b><div className="mag-track"><i style={{ width: `${lang.percent}%` }} /></div><span>{pct(lang.percent)}</span></div>)}</div>}
+          {!!secondaryLanguages.length && <div className="mag-language-list">{!warmMagazine && <p>{story.secondaryNote}</p>}{secondaryLanguages.map((lang, i) => <div className={`mag-language-rank-${i + 2}`} key={lang.name}><b>{lang.name}</b><div className="mag-track"><i style={{ width: `${lang.percent}%` }} /></div><span>{pct(lang.percent)}</span></div>)}</div>}
         </> : <p>这一年写下的代码，都留在了仓库里。</p>}
         <div className="mag-cover-facts mag-social-facts">
           <div><b>{report.user.followers.toLocaleString('zh-CN')}</b><span>关注者</span></div>
@@ -131,15 +135,15 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         <div className="mag-archive-copy">愿明年敲下的每一行代码，都能顺顺利利跑通。</div>
         {!!story.archive.length && <div className="mag-archive-facts">{story.archive.map(item => <div key={item.label}><span>{item.label}</span><b title={String(item.value)}>{item.value}</b></div>)}</div>}
         <div className="mag-radar"><SixAxisRadar dimensions={dimensions} warmMagazine={warmMagazine} /></div>
-        {warmMagazine ? (
-          <footer className="mag-archive-barcode"><svg width="52" height="16" viewBox="0 0 52 16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="#2C2825"><rect x="0" y="0" width="2" height="16"/><rect x="4" y="0" width="1" height="16"/><rect x="7" y="0" width="3" height="16"/><rect x="12" y="0" width="1" height="16"/><rect x="15" y="0" width="2" height="16"/><rect x="20" y="0" width="4" height="16"/><rect x="26" y="0" width="1" height="16"/><rect x="29" y="0" width="2" height="16"/><rect x="34" y="0" width="1" height="16"/><rect x="37" y="0" width="3" height="16"/><rect x="43" y="0" width="2" height="16"/><rect x="48" y="0" width="4" height="16"/></g></svg><span>YEAR IN GIT · {report.year}</span></footer>
-        ) : (
-          <footer><i /><span>YEAR IN GIT · {report.year}</span><b>@{report.user.login}</b></footer>
-        )}
+        {!warmMagazine && <footer><i /><span>YEAR IN GIT · {report.year}</span><b>@{report.user.login}</b></footer>}
       </div>}
 
-      <footer className="mag-card-foot"><span>@{report.user.login}</span>{!warmMagazine && <span>{deck.periodLabel}</span>}</footer>
-      <span className="mag-paper-number" aria-hidden="true">{String(card.index + 1).padStart(2, '0')}</span>
+      <footer className={`mag-card-foot ${warmMagazine && card.id === 'archive' ? 'mag-card-foot-archive' : ''}`}>
+        <span>@{report.user.login}</span>
+        {!warmMagazine && <span>{deck.periodLabel}</span>}
+        {warmMagazine && card.id === 'archive' && <span className="mag-card-foot-mark"><svg width="44" height="13" viewBox="0 0 52 16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill="#26221E"><rect x="0" y="0" width="2" height="16"/><rect x="4" y="0" width="1" height="16"/><rect x="7" y="0" width="3" height="16"/><rect x="12" y="0" width="1" height="16"/><rect x="15" y="0" width="2" height="16"/><rect x="20" y="0" width="4" height="16"/><rect x="26" y="0" width="1" height="16"/><rect x="29" y="0" width="2" height="16"/><rect x="34" y="0" width="1" height="16"/><rect x="37" y="0" width="3" height="16"/><rect x="43" y="0" width="2" height="16"/><rect x="48" y="0" width="4" height="16"/></g></svg><span>YEAR IN GIT · {report.year}</span></span>}
+      </footer>
+      {!warmMagazine && <span className="mag-paper-number" aria-hidden="true">{String(card.index + 1).padStart(2, '0')}</span>}
     </section>
   )
 }
