@@ -394,6 +394,10 @@
 .theme-gilded .holo-face-front .holo-diagonal-beam,
 .theme-gilded .holo-face-front .holo-sparkle-glints {display:none}
 .theme-gilded .holo-face-front {box-shadow:none}
+.theme-gilded .holo-face-front > .lc-card.magazine-face.is-standalone {
+  border-bottom-left-radius:inherit;
+  border-bottom-right-radius:inherit;
+}
 .theme-gilded .holo-face-front > .holo-metallic-rim {display:none}
 .theme-gilded .flat-card-export {width:372px;border-radius:0;overflow:visible}
 .theme-gilded .lc-long-poster {
@@ -423,3 +427,58 @@
 .theme-gilded.lc-long-poster .lc-card.magazine-face:last-child {border-bottom:0}
 .theme-gilded .spread-flip {width:372px;min-width:372px;max-width:372px;min-height:498px;height:498px;margin-inline:auto}
 .theme-gilded .holo-carousel-shell {--card-w:372px}
+
+/* Incremental type-size polish for gilded card fronts only. */
+.theme-gilded .lc-card.magazine-face.is-standalone,
+.theme-gilded .lc-card.magazine-face.is-stacked {font-size:13px;line-height:1.6}
+.theme-gilded .mag-card-head,
+.theme-gilded .mag-card-foot {font-size:13px;line-height:1.4;color:#7C746B}
+.theme-gilded .mag-card-head>span:first-child {font-size:13px}
+.theme-gilded .mag-cover-meta {font-size:13px;line-height:1.4}
+.theme-gilded .mag-cover-title>b,
+.theme-gilded .mag-cover-title>span:last-child {font-size:14px;line-height:1.45}
+.theme-gilded .mag-cover-facts b {font-size:25px;line-height:1.2}
+.theme-gilded .mag-cover-facts span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-feature>span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-feature>div>b {font-size:14px;line-height:1.35}
+.theme-gilded .mag-feature p {margin-top:7px;padding-inline:2px;font-size:14px;line-height:1.6}
+.theme-gilded .mag-stats>div {min-height:58px;padding-block:8px}
+.theme-gilded .mag-stats b {font-size:27px;line-height:1.2;font-weight:800}
+.theme-gilded .mag-stats span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-score-note {font-size:13px;line-height:1.5}
+.theme-gilded .mag-time strong {font-size:28px;line-height:1.2}
+.theme-gilded .mag-time p {font-size:15px;line-height:1.6}
+.theme-gilded .mag-time>span {font-size:14px;line-height:1.6}
+.theme-gilded .mag-day span {font-size:14px;line-height:1.4}
+.theme-gilded .mag-day b {font-size:17px;line-height:1.3}
+.theme-gilded .mag-rhythm .lc-bars {min-height:144px}
+.theme-gilded .lc-bar-val {min-height:28px;font-size:12px;line-height:1.2;white-space:nowrap}
+.theme-gilded .lc-max-tag {font-size:11.5px;line-height:1.2;white-space:nowrap}
+.theme-gilded .lc-bar-month {font-size:12px;line-height:1.2;white-space:nowrap}
+.theme-gilded .mag-rhythm-bottom span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-rhythm-bottom b {font-size:25px;line-height:1.2}
+.theme-gilded .mag-rhythm-bottom p {font-size:14px;line-height:1.6;text-wrap:balance}
+.theme-gilded .mag-intro {font-size:14px;line-height:1.6}
+.theme-gilded .mag-repos {gap:3px}
+.theme-gilded .mag-repo {padding-block:9px}
+.theme-gilded .mag-repo-heading>span,
+.theme-gilded .mag-repo-heading>b,
+.theme-gilded .mag-repo-heading>strong {font-size:15px;line-height:1.35}
+.theme-gilded .mag-repo-meta {font-size:13px;line-height:1.4}
+.theme-gilded .mag-language-feature>span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-language-feature strong {font-size:30px;line-height:1.25;padding-bottom:4px;overflow:visible}
+.theme-gilded .mag-language-feature b {font-size:23px;line-height:1.25}
+.theme-gilded .mag-language-feature p {font-size:14px;line-height:1.6}
+.theme-gilded .mag-language-list {gap:8px}
+.theme-gilded .mag-language-list>p {font-size:14px;line-height:1.6}
+.theme-gilded .mag-language-list>div {font-size:14px;line-height:1.4}
+.theme-gilded .mag-language-list>div>b,
+.theme-gilded .mag-language-list>div>span {font-size:14px;line-height:1.3}
+.theme-gilded .mag-social-facts b {font-size:25px;line-height:1.2}
+.theme-gilded .mag-social-facts span {font-size:13px;line-height:1.4}
+.theme-gilded .mag-archive h2 {font-size:19px;line-height:1.35}
+.theme-gilded .mag-archive-copy {font-size:15px;line-height:1.65}
+.theme-gilded .mag-archive-facts span,
+.theme-gilded .mag-archive-facts b {font-size:14px;line-height:1.4}
+.theme-gilded .mag-archive-barcode {font-size:13px;line-height:1.4}
+.theme-gilded .mag-radar .radar-chart-svg {overflow:visible}
