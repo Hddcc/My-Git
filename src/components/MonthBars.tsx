@@ -1,9 +1,10 @@
 interface MonthBarsProps {
   months: number[]
   peak: number
+  warmMagazine?: boolean
 }
 
-export function MonthBars({ months, peak }: MonthBarsProps) {
+export function MonthBars({ months, peak, warmMagazine = false }: MonthBarsProps) {
   return (
     <div className="lc-bars">
       {months.map((n, i) => {
@@ -23,7 +24,11 @@ export function MonthBars({ months, peak }: MonthBarsProps) {
               <div
                 className="lc-bar-fill"
                 style={{
-                  height: `${n === 0 ? 6 : Math.max(12, Math.round(ratio * 100))}%`,
+                  height: warmMagazine
+                    ? n === 0
+                      ? '3px'
+                      : `${Math.max(12, Math.round(ratio * 100))}%`
+                    : `${n === 0 ? 6 : Math.max(12, Math.round(ratio * 100))}%`,
                 }}
               />
             </div>

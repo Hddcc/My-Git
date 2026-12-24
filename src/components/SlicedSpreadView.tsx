@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SlicedDeck } from '../types/deck'
+import type { SlicedDeck, Theme } from '../types/deck'
 import { chuckSound } from '../utils/soundEngine'
 import { PosterCardBack, PosterCardFront } from './PosterCardFace'
 
@@ -8,6 +8,7 @@ interface SlicedSpreadViewProps {
   onFocusInChuck: (index: number) => void
   onSaveLongPoster: () => void
   exporting: boolean
+  theme: Theme
 }
 
 export function SlicedSpreadView({
@@ -15,6 +16,7 @@ export function SlicedSpreadView({
   onFocusInChuck,
   onSaveLongPoster,
   exporting,
+  theme,
 }: SlicedSpreadViewProps) {
   const [flippedIds, setFlippedIds] = useState<Set<string>>(() => new Set())
 
@@ -73,7 +75,7 @@ export function SlicedSpreadView({
               <div className={`holo-flip-body spread-flip ${isFlipped ? 'is-flipped' : ''}`}>
                 <div className="holo-face holo-face-front">
                   <div className="holo-metallic-rim" />
-                  <PosterCardFront deck={deck} card={card} standalone />
+                  <PosterCardFront deck={deck} card={card} theme={theme} standalone />
                   <div className="holo-iridescent-foil is-auto" />
                 </div>
                 <div className="holo-face holo-face-back">

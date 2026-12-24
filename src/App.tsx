@@ -312,6 +312,7 @@ export default function App() {
               }}
               onSaveLongPoster={savePoster}
               exporting={exporting}
+              theme={theme}
             />
           )}
 
@@ -327,11 +328,11 @@ export default function App() {
                   {exporting ? '正在合成高清长图…' : '保存高清长图'}
                 </button>
               </div>
-              <PosterLongView deck={deck} posterRef={posterRef} />
+              <PosterLongView deck={deck} theme={theme} posterRef={posterRef} />
             </div>
           ) : (
             <div className="offscreen-capture" aria-hidden="true">
-              <PosterLongView deck={deck} posterRef={posterRef} />
+              <PosterLongView deck={deck} theme={theme} posterRef={posterRef} />
             </div>
           )}
 

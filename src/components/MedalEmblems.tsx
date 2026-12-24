@@ -176,11 +176,14 @@ export function CardMedalCrest({ kind }: { kind: CardKind }) {
 /**
  * 6-Axis Annual Coding Profile Radar Chart SVG
  */
-export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
+export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions: DimensionBar[]; warmMagazine?: boolean }) {
   const cx = 140
   const cy = 112
-  const maxR = 84
+  const maxR = warmMagazine ? 78 : 84
   const levels = [0.33, 0.66, 1]
+  const plottedRatio = (ratio: number) => warmMagazine
+    ? 0.22 + Math.max(0, Math.min(1, ratio)) * 0.78
+    : Math.max(0.18, ratio)
 
   const pointAt = (idx: number, ratio: number) => {
     const angle = ((idx * 60 - 90) * Math.PI) / 180
@@ -192,13 +195,13 @@ export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
 
   const dataPoints = dimensions
     .map((d, i) => {
-      const p = pointAt(i, Math.max(0.18, d.ratio))
+      const p = pointAt(i, plottedRatio(d.ratio))
       return `${p.x.toFixed(1)},${p.y.toFixed(1)}`
     })
     .join(' ')
 
   return (
-    <svg className="radar-chart-svg" viewBox="0 0 280 224" preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图">
+    <svg className="radar-chart-svg" width={warmMagazine ? 280 : undefined} height={warmMagazine ? 224 : undefined} viewBox="0 0 280 224" preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图" style={warmMagazine ? { fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" } : undefined}>
       <defs>
         <linearGradient id="radar-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.48" />
@@ -218,8 +221,8 @@ export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
             })
             .join(' ')}
           fill="none"
-          stroke="rgba(245, 196, 105, 0.22)"
-          strokeWidth={li === 2 ? '1.3' : '0.9'}
+          stroke={warmMagazine ? '#D9D0C2' : 'rgba(245, 196, 105, 0.22)'}
+          strokeWidth={warmMagazine ? '1' : li === 2 ? '1.3' : '0.9'}
         />
       ))}
 
@@ -233,7 +236,7 @@ export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke="rgba(245, 196, 105, 0.16)"
+            stroke={warmMagazine ? '#D9D0C2' : 'rgba(245, 196, 105, 0.16)'}
             strokeWidth="0.9"
           />
         )
@@ -242,24 +245,26 @@ export function SixAxisRadar({ dimensions }: { dimensions: DimensionBar[] }) {
       {/* Data polygon */}
       <polygon
         points={dataPoints}
-        fill="url(#radar-fill)"
-        stroke="#FDE68A"
-        strokeWidth="2"
+        fill={warmMagazine ? '#B85334' : 'url(#radar-fill)'}
+        fillOpacity={warmMagazine ? '0.14' : undefined}
+        stroke={warmMagazine ? '#B85334' : '#FDE68A'}
+        strokeWidth={warmMagazine ? '1.6' : '2'}
       />
 
       {/* Glowing vertices & labels */}
       {dimensions.map((d, i) => {
-        const v = pointAt(i, Math.max(0.18, d.ratio))
-        const lbl = pointAt(i, 1.27)
+        const v = pointAt(i, plottedRatio(d.ratio))
+        const lbl = pointAt(i, warmMagazine ? 1.3 : 1.27)
         return (
           <g key={d.key}>
-            <circle cx={v.x} cy={v.y} r="3.4" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.5" />
+            <circle cx={v.x} cy={v.y} r={warmMagazine ? '3' : '3.4'} fill={warmMagazine ? '#FBF9F5' : '#FFFBEB'} stroke={warmMagazine ? '#B85334' : '#F59E0B'} strokeWidth="1.5" />
             <text
               x={lbl.x}
               y={lbl.y}
               textAnchor="middle"
               dominantBaseline="middle"
               className="radar-axis-label"
+              style={warmMagazine ? { fill: '#5C554E', fontSize: '10px', fontWeight: 600 } : undefined}
             >
               {d.label}
             </text>

@@ -439,7 +439,7 @@ export function RotaryChuckStage({
                   >
                     <div className="holo-face holo-face-front">
                       <div className="holo-metallic-rim" aria-hidden="true" />
-                      <PosterCardFront deck={deck} card={card} standalone />
+                      <PosterCardFront deck={deck} card={card} theme={theme} standalone />
                       <div className="holo-iridescent-foil" aria-hidden="true" />
                       <div className="holo-diagonal-beam" aria-hidden="true" />
                       <div className="holo-sparkle-glints" aria-hidden="true" />
@@ -544,11 +544,7 @@ export function RotaryChuckStage({
       {/* Offscreen Flat Retina Capture Target for Single Card PNG Download */}
       <div className="offscreen-capture" aria-hidden="true">
         <div ref={flatExportRef} className={`flat-card-export theme-${theme}`}>
-          {flipped ? (
-            <PosterCardBack deck={deck} card={activeCard} />
-          ) : (
-            <PosterCardFront deck={deck} card={activeCard} standalone />
-          )}
+          <PosterCardFront deck={deck} card={activeCard} theme={theme} standalone />
         </div>
       </div>
     </div>
