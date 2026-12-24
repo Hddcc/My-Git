@@ -30,12 +30,12 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
     ? story.timeHeading.map(part => part.replace(/\s*\/\s*/g, ' ').trim())
     : story.timeHeading
   const warmCycleNote = warmMagazine && report.longestStreak >= 7
-    ? story.cycle.note.replace(
-        `最久连续提交了 ${report.longestStreak} 天，一直没让绿格子断档。`,
-        `最久连续提交 ${report.longestStreak} 天，绿格子一直没断。`
-      )
+    ? <>最久连续提交 {report.longestStreak} 天，<br />绿格子一直没断。</>
     : story.cycle.note
   const ending = warmMagazine ? ['今年的记录先到这', '明年接着往下写'] : story.ending
+  const warmScoreCaption = warmMagazine && story.first === 'collaboration'
+    ? <>今年有 {fmtNum(story.hero.value)} 个 PR 合进了别人的仓库，<br />你的代码帮到了更多人。</>
+    : story.caption
   const warmScoreStats = [
     { label: '创建 PR', value: fmtNum(report.totals.pullRequests) },
     { label: '提出 Issue', value: fmtNum(report.totals.issues) },
@@ -76,7 +76,7 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         <div className="mag-feature">
           <span>{story.hero.label}</span>
           <div><strong>{fmtNum(story.hero.value)}</strong><b>{story.hero.unit}</b></div>
-          <p>{story.caption}</p>
+          <p>{warmScoreCaption}</p>
         </div>
         {!!scoreStats.length && <div className="mag-stats">
           {scoreStats.map(item => <div key={item.label}><b>{item.value}</b><span>{item.label}</span></div>)}
@@ -116,8 +116,8 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
       {card.id === 'stack' && <div className="mag-body mag-stack">
         <h2>{story.languageHeading.join('，')}</h2>
         {lead ? <>
-          <div className="mag-language-feature"><span>最常用语言</span><div><strong>{lead.name}</strong><b>{pct(lead.percent)}</b></div><p>{story.languageNote}</p><div className="mag-track"><i style={{ width: `${lead.percent}%` }} /></div></div>
-          {!!rest.length && <div className="mag-language-list"><p>{story.secondaryNote}</p>{rest.slice(0, 5).map((lang, i) => <div className={`mag-language-rank-${i + 2}`} key={lang.name}><b>{lang.name}</b><div className="mag-track"><i style={{ width: `${lang.percent}%` }} /></div><span>{pct(lang.percent)}</span></div>)}</div>}
+          <div className="mag-language-feature"><span>最常用语言</span><div><strong>{lead.name}</strong><b>{pct(lead.percent)}</b></div><p>{warmMagazine && rest.length ? `用过的 ${story.languages.length} 种语言里，你最常写的就是它。` : story.languageNote}</p><div className="mag-track"><i style={{ width: `${lead.percent}%` }} /></div></div>
+          {!!rest.length && <div className="mag-language-list"><p>{warmMagazine ? '遇到不同的任务，你也会用到这些语言。' : story.secondaryNote}</p>{rest.slice(0, 5).map((lang, i) => <div className={`mag-language-rank-${i + 2}`} key={lang.name}><b>{lang.name}</b><div className="mag-track"><i style={{ width: `${lang.percent}%` }} /></div><span>{pct(lang.percent)}</span></div>)}</div>}
         </> : <p>这一年写下的代码，都留在了仓库里。</p>}
         <div className="mag-cover-facts mag-social-facts">
           <div><b>{report.user.followers.toLocaleString('zh-CN')}</b><span>关注者</span></div>

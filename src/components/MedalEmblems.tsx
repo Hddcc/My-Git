@@ -177,9 +177,9 @@ export function CardMedalCrest({ kind }: { kind: CardKind }) {
  * 6-Axis Annual Coding Profile Radar Chart SVG
  */
 export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions: DimensionBar[]; warmMagazine?: boolean }) {
-  const cx = 140
-  const cy = 112
-  const maxR = warmMagazine ? 78 : 84
+  const cx = warmMagazine ? 114 : 140
+  const cy = warmMagazine ? 74 : 112
+  const maxR = warmMagazine ? 48 : 84
   const levels = [0.33, 0.66, 1]
   const plottedRatio = (ratio: number) => warmMagazine
     ? 0.22 + Math.max(0, Math.min(1, ratio)) * 0.78
@@ -201,7 +201,7 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
     .join(' ')
 
   return (
-    <svg className="radar-chart-svg" width={warmMagazine ? 280 : undefined} height={warmMagazine ? 224 : undefined} viewBox="0 0 280 224" preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图" style={warmMagazine ? { fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" } : undefined}>
+    <svg className="radar-chart-svg" width={warmMagazine ? 228 : undefined} height={warmMagazine ? 148 : undefined} viewBox={warmMagazine ? "0 0 228 148" : "0 0 280 224"} preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图" style={warmMagazine ? { fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" } : undefined}>
       <defs>
         <linearGradient id="radar-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.48" />
@@ -264,7 +264,7 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
               textAnchor="middle"
               dominantBaseline="middle"
               className="radar-axis-label"
-              style={warmMagazine ? { fill: '#5C554E', fontSize: '10px', fontWeight: 600 } : undefined}
+              style={warmMagazine ? { fill: '#5C554E', fontSize: '14px', fontWeight: 600 } : undefined}
             >
               {d.label}
             </text>
