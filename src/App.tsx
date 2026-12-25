@@ -155,12 +155,6 @@ export default function App() {
         </div>
 
         <div className="topbar-right">
-          {!deck && (
-            <button type="button" className="promo-entry-btn" onClick={openPromo}>
-              <PromoLogo size={18} />
-              <span>{PROMO.copy.landingTop}</span>
-            </button>
-          )}
           {deck && (
             <>
               <div className="mode-segmented" role="tablist" aria-label="视图切换">
