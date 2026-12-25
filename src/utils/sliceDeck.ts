@@ -10,6 +10,43 @@ const DIMENSION_LABELS: Record<string, string> = {
   light: '日常记录',
 }
 
+// Fixed benchmarks, independent of the personality scores and the other axes.
+// A count equal to halfScale earns half of this component's weight.
+function scaled(count: number, halfScale: number) {
+  return count / (count + halfScale)
+}
+
+function scoreDimensions(report: Report): DimensionBar[] {
+  const { totals, user, repos, unavailableMetrics = [] } = report
+  const { pullRequests, mergedPullRequests, issues, releases, commits, createdRepositories } = totals
+  const activeDays = Object.values(report.daily ?? {}).filter(n => n > 0).length
+  const activeMonths = report.months.filter(n => n > 0).length / 12
+  const activeNew = repos.filter(r => r.commits > 0 && r.created_at?.startsWith(`${report.year}-`)).length
+  const top = repos.reduce((max, r) => Math.max(max, r.commits), 0)
+  const concentration = commits ? top / commits : 0
+  const published = scaled(user.public_repos, 15)
+  const activeProjects = scaled(totals.participatedRepositories, 4)
+
+  const ratios = {
+    collaboration: 0.35 * scaled(pullRequests, 12) + 0.45 * scaled(mergedPullRequests, 8)
+      + 0.20 * scaled(issues, 8),
+    community: unavailableMetrics.includes('followers')
+      ? published : 0.75 * scaled(user.followers, 30) + 0.25 * published,
+    delivery: unavailableMetrics.includes('releases')
+      ? activeProjects : 0.80 * scaled(releases, 4) + 0.20 * activeProjects,
+    maker: 0.40 * scaled(createdRepositories, 5) + 0.60 * scaled(activeNew, 3),
+    // Gate concentration and year-wide continuity by volume, so one commit cannot dominate.
+    depth: scaled(top, 80) * (0.65 + 0.20 * concentration + 0.15 * activeMonths),
+    light: 0.50 * scaled(activeDays, 60) + 0.25 * scaled(report.longestStreak, 10)
+      + 0.25 * activeMonths,
+  }
+
+  return Object.entries(ratios).map(([key, value]) => {
+    const ratio = Math.min(1, Math.max(0, value))
+    return { key, label: DIMENSION_LABELS[key], score: Math.round(100 * ratio), ratio }
+  })
+}
+
 export const fmtNum = (n: number) => n.toLocaleString('zh-CN')
 
 export function getReportPeriodLabel(year: number, now = new Date()): string {
@@ -34,15 +71,7 @@ export function getDefaultReportYear(now = new Date()): number {
 export function sliceReportDeck(report: Report, story: NarrativeStory): SlicedDeck {
   const deckKey = `${report.user.login}-${report.year}-${report.totals.commits}`
 
-  const rawScores = story.scores
-  const entries = Object.entries(rawScores)
-  const maxScore = Math.max(1, ...entries.map(([, v]) => v))
-  const dimensions: DimensionBar[] = entries.map(([key, score]) => ({
-    key,
-    label: DIMENSION_LABELS[key] || key,
-    score: Math.round(score),
-    ratio: Math.min(1, Math.max(0.08, score / maxScore)),
-  }))
+  const dimensions = scoreDimensions(report)
 
   const topRepo = story.repos[0]
   const topLang = story.languages[0]
