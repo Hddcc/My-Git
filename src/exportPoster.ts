@@ -7,12 +7,13 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
   const obsidianTheme = poster.classList.contains('theme-obsidian')
   const emeraldTheme = poster.classList.contains('theme-emerald')
   const sapphireTheme = poster.classList.contains('theme-sapphire')
-  const captureByCard = obsidianTheme || emeraldTheme || sapphireTheme
+  const isLongPoster = poster.classList.contains('lc-long-poster')
+  if (isLongPoster && isWarmGilded) backgroundColor = '#F6F2EA'
   if (obsidianTheme) backgroundColor = '#0B0D12'
   if (emeraldTheme) backgroundColor = '#071311'
   if (sapphireTheme) backgroundColor = '#060B18'
 
-  if (!captureByCard && !isWarmGilded) {
+  if (!isLongPoster && !obsidianTheme && !emeraldTheme && !sapphireTheme && !isWarmGilded) {
     const images = Array.from(poster.querySelectorAll('img'))
     await Promise.all([document.fonts.ready, Promise.allSettled(images.map(img => img.decode()))])
     const width = poster.offsetWidth
@@ -43,8 +44,8 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
   const scale = 2
   const captureHost = document.createElement('div')
   const clone = poster.cloneNode(true) as HTMLElement
-  if (emeraldTheme) clone.style.removeProperty('--emerald-preview')
-  if (sapphireTheme) clone.style.removeProperty('--sapphire-preview')
+  // Capture the live sections and continuous background, never the preview overlay.
+  if (isLongPoster) clone.style.removeProperty('--poster-preview')
 
   captureHost.setAttribute('aria-hidden', 'true')
   Object.assign(captureHost.style, {
@@ -74,31 +75,6 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
     await nextFrame()
 
     const height = clone.scrollHeight
-    // Keep every card at the same raster origin as a standalone PNG.
-    if (captureByCard && clone.classList.contains('lc-long-poster')) {
-      const cards = Array.from(clone.children)
-      const canvas = document.createElement('canvas')
-      canvas.width = width * scale
-      canvas.height = height * scale
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('Canvas unavailable')
-      clone.classList.replace('lc-long-poster', 'flat-card-export')
-      let y = 0
-      for (const card of cards) {
-        clone.replaceChildren(card)
-        card.classList.replace('is-stacked', 'is-standalone')
-        const image = new Image()
-        image.src = await domToPng(clone, {
-          width, height: clone.offsetHeight, scale, backgroundColor, font: false,
-          filter: node => !(node instanceof HTMLImageElement) || node.naturalWidth > 0,
-        })
-        await image.decode()
-        context.drawImage(image, 0, y)
-        y += image.naturalHeight
-      }
-      if (y !== canvas.height) throw new Error('Unexpected PNG dimensions')
-      return canvas.toDataURL('image/png')
-    }
     const png = await domToPng(clone, {
       width,
       height,

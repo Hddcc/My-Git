@@ -382,20 +382,6 @@
 .theme-gilded .holo-face-front>.lc-card.magazine-face.is-standalone {border-bottom-left-radius:inherit; border-bottom-right-radius:inherit}
 .theme-gilded.flat-card-export,
 .theme-gilded .flat-card-export {width:372px; border-radius:0; overflow:visible}
-.theme-gilded .lc-long-poster,
-.theme-gilded.lc-long-poster {
-  width:372px;
-  min-width:372px;
-  max-width:372px;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-  background:#F6F2EA;
-  overflow:visible;
-}
-.theme-gilded .lc-card.magazine-face.is-stacked,
-.theme-gilded.lc-long-poster .lc-card.magazine-face.is-stacked {border-bottom:1px solid #E4DCD0}
-.theme-gilded.lc-long-poster .lc-card.magazine-face:last-child {border-bottom:0}
 .theme-gilded .spread-flip {width:372px; min-width:372px; max-width:372px; min-height:498px; height:498px; margin-inline:auto}
 .theme-gilded .holo-carousel-shell {--card-w:372px}
 .theme-gilded .holo-3d-ring {height:498px}
@@ -518,7 +504,6 @@
   width:372px; min-width:372px; max-width:372px;
   height:498px; min-height:498px; max-height:498px;
 }
-.theme-obsidian.lc-long-poster,
 .theme-obsidian.flat-card-export {
   width:372px; min-width:372px; max-width:372px;
   padding:0; border:0; border-radius:0; box-shadow:none; background:#0B0D12;
@@ -682,15 +667,9 @@
   width:372px; min-width:372px; max-width:372px;
   height:498px; min-height:498px; max-height:498px;
 }
-.theme-emerald.lc-long-poster,
 .theme-emerald.flat-card-export {
   width:372px; min-width:372px; max-width:372px;
   padding:0; border:0; border-radius:0; box-shadow:none; background:#071311;
-}
-.theme-emerald.lc-long-poster {position:relative; isolation:isolate}
-.theme-emerald.lc-long-poster::after {
-  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:var(--emerald-preview,none) center / 100% 100% no-repeat;
 }
 .theme-emerald .holo-face-front {border-radius:16px; box-shadow:none; background:#071311}
 .theme-emerald .holo-face-front :is(.holo-metallic-rim,.holo-iridescent-foil,.holo-diagonal-beam,.holo-sparkle-glints),
@@ -855,15 +834,9 @@
   width:372px; min-width:372px; max-width:372px;
   height:498px; min-height:498px; max-height:498px;
 }
-.theme-sapphire.lc-long-poster,
 .theme-sapphire.flat-card-export {
   width:372px; min-width:372px; max-width:372px;
   padding:0; border:0; border-radius:0; box-shadow:none; background:#060B18;
-}
-.theme-sapphire.lc-long-poster {position:relative; isolation:isolate}
-.theme-sapphire.lc-long-poster::after {
-  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:var(--sapphire-preview,none) center / 100% 100% no-repeat;
 }
 .theme-sapphire .holo-face-front {border-radius:16px; box-shadow:none; background:#060B18; transition:box-shadow .22s ease}
 .theme-sapphire :is(.ring-card-slot,.spread-flip):hover .holo-face-front {
@@ -1054,3 +1027,77 @@
 .theme-sapphire .mag-archive-facts b {font-family:var(--mag-digits); font-variant-numeric:tabular-nums; color:var(--mag-ink)}
 .theme-sapphire .mag-radar {margin:auto; width:204px; height:164px}
 .theme-sapphire .mag-card-foot-mark {display:flex; align-items:center; gap:7px; white-space:nowrap; color:#B6CCE8; font:400 11px Consolas,monospace}
+
+/* 完整长图 · 六节共享画布，分隔线计入章节高度。 */
+.lc-long-poster {
+  position:relative; isolation:isolate; display:flex; flex-direction:column;
+  width:372px; min-width:372px; max-width:372px;
+  padding:0; gap:0; border:0; border-radius:0; box-shadow:none;
+}
+.lc-long-poster::after {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:var(--poster-preview,none) center / 100% 100% no-repeat;
+}
+.lc-long-poster > .lc-card.magazine-face.is-stacked {
+  flex:none; margin:0; padding-bottom:20px;
+  height:472px; min-height:472px; max-height:472px;
+  background:transparent; border-radius:0; box-shadow:none; border:0;
+  border-bottom:1px solid var(--section-line);
+}
+.lc-long-poster > .lc-card.magazine-face.is-stacked:last-child {
+  height:498px; min-height:498px; max-height:498px;
+  padding-bottom:15px; border-bottom:0;
+}
+.lc-long-poster > .lc-card.magazine-face.is-stacked::before,
+.lc-long-poster > .lc-card.magazine-face.is-stacked::after {content:none; display:none}
+
+.lc-long-poster.theme-gilded {
+  --section-line:#E4DCD0;
+  background:#F6F2EA;
+}
+.lc-long-poster.theme-gilded .is-stacked .mag-cover-title .mag-year {line-height:1.4}
+.lc-long-poster.theme-gilded .is-stacked .mag-feature strong {line-height:1.2}
+.lc-long-poster.theme-gilded .is-stacked .mag-time strong,
+.lc-long-poster.theme-gilded .is-stacked .mag-stack .mag-language-feature strong {line-height:1.4}
+.lc-long-poster.theme-obsidian {
+  --section-line:rgba(230,201,139,.12);
+  background:
+    radial-gradient(ellipse 85% 9% at 50% 0,rgba(230,201,139,.067),transparent),
+    radial-gradient(ellipse 94% 18% at 0 35%,rgba(230,201,139,.04),transparent),
+    radial-gradient(ellipse 95% 10% at 70% 100%,rgba(230,201,139,.05),transparent),
+    repeating-linear-gradient(transparent 0 2px,rgba(230,201,139,.008) 2px 3px),
+    linear-gradient(#141720,#0D1017,#0B0D12);
+}
+.lc-long-poster.theme-emerald {
+  --section-line:rgba(126,232,200,.14);
+  background:
+    linear-gradient(148deg,transparent 4%,rgba(45,212,191,.095) 13%,rgba(52,211,153,.07) 16%,transparent 26%),
+    linear-gradient(32deg,transparent 44%,rgba(52,211,153,.085) 55%,rgba(45,212,191,.07) 59%,transparent 69%),
+    linear-gradient(144deg,transparent 72%,rgba(45,212,191,.09) 82%,rgba(52,211,153,.07) 85%,transparent 96%),
+    linear-gradient(#0B1E1A,#071613,#06110F);
+}
+.lc-long-poster.theme-sapphire {
+  --section-line:rgba(147,197,253,.14);
+  --tick:linear-gradient(#93c5fd59,#93c5fd59);
+  background:
+    var(--tick) 10px 10px / 6px 1px no-repeat,
+    var(--tick) 10px 10px / 1px 6px no-repeat,
+    var(--tick) right 10px top 10px / 6px 1px no-repeat,
+    var(--tick) right 10px top 10px / 1px 6px no-repeat,
+    var(--tick) left 10px bottom 10px / 6px 1px no-repeat,
+    var(--tick) left 10px bottom 10px / 1px 6px no-repeat,
+    var(--tick) right 10px bottom 10px / 6px 1px no-repeat,
+    var(--tick) right 10px bottom 10px / 1px 6px no-repeat,
+    /* 不同周期的星尘只在两侧留白重复，星轨圆心位于画布外。 */
+    radial-gradient(circle at 9px 37px,#ffffff55 .5px,transparent .7px) 0 0 / 100% 173px repeat-y,
+    radial-gradient(circle at 17px 142px,#93c5fd70 .55px,transparent .75px) 0 0 / 100% 263px repeat-y,
+    radial-gradient(circle at 356px 91px,#ffffff42 .4px,transparent .6px) 0 0 / 100% 197px repeat-y,
+    radial-gradient(circle at 364px 176px,#93c5fd67 .5px,transparent .75px) 0 0 / 100% 227px repeat-y,
+    radial-gradient(circle at 1320px 470px,transparent 1010px,#93c5fd0f 1010.5px,transparent 1011px,
+      transparent 1044px,#93c5fd0d 1044.5px,transparent 1045px),
+    radial-gradient(circle at -1140px 1890px,transparent 1190px,#93c5fd10 1190.5px,transparent 1191px,
+      transparent 1230px,#93c5fd0e 1230.5px,transparent 1231px),
+    radial-gradient(ellipse 90% 14% at 50% 0,rgba(29,66,138,.14),transparent),
+    radial-gradient(ellipse 110% 21% at 85% 68%,rgba(54,73,163,.12),transparent),
+    linear-gradient(#0D1B38,#081126,#060B18);
+}

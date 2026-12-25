@@ -68,7 +68,7 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         <div className="mag-cover-title">
           <span className="mag-year">{report.year}</span>
           <h1>留在仓库里的这一年</h1>
-          <b>@{report.user.login}</b>
+          {standalone && <b>@{report.user.login}</b>}
           {report.user.name && <span>{report.user.name}</span>}
         </div>
         <Heatmap deck={deck} />
@@ -143,11 +143,11 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
         {!compactLayout && <footer><i /><span>YEAR IN GIT · {report.year}</span><b>@{report.user.login}</b></footer>}
       </div>}
 
-      <footer className={`mag-card-foot ${compactLayout && card.id === 'archive' ? 'mag-card-foot-archive' : ''}`}>
+      {(standalone || card.index === 5) && <footer className={`mag-card-foot ${compactLayout && card.id === 'archive' ? 'mag-card-foot-archive' : ''}`}>
         <span>@{report.user.login}</span>
         {!compactLayout && <span>{deck.periodLabel}</span>}
         {compactLayout && card.id === 'archive' && <span className="mag-card-foot-mark"><svg width="44" height="13" viewBox="0 0 52 16" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g fill={sapphireTheme ? '#B6CCE8' : emeraldTheme ? '#B8D6CC' : obsidianTheme ? '#E6C27A' : '#26221E'}><rect x="0" y="0" width="2" height="16"/><rect x="4" y="0" width="1" height="16"/><rect x="7" y="0" width="3" height="16"/><rect x="12" y="0" width="1" height="16"/><rect x="15" y="0" width="2" height="16"/><rect x="20" y="0" width="4" height="16"/><rect x="26" y="0" width="1" height="16"/><rect x="29" y="0" width="2" height="16"/><rect x="34" y="0" width="1" height="16"/><rect x="37" y="0" width="3" height="16"/><rect x="43" y="0" width="2" height="16"/><rect x="48" y="0" width="4" height="16"/></g></svg><span>YEAR IN GIT · {report.year}</span></span>}
-      </footer>
+      </footer>}
       {!compactLayout && <span className="mag-paper-number" aria-hidden="true">{String(card.index + 1).padStart(2, '0')}</span>}
     </section>
   )

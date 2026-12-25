@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import type { SlicedDeck, Theme } from '../types/deck'
+import { THEMES, type SlicedDeck, type Theme } from '../types/deck'
 import { PosterCardFront } from './PosterCardFace'
 
 interface PosterLongViewProps {
@@ -9,38 +9,30 @@ interface PosterLongViewProps {
 }
 
 export function PosterLongView({ deck, theme, posterRef }: PosterLongViewProps) {
-  const obsidianTheme = theme === 'obsidian'
-  const emeraldTheme = theme === 'emerald'
-  const sapphireTheme = theme === 'sapphire'
-  const visibleCards = theme === 'gilded' || obsidianTheme || emeraldTheme || sapphireTheme
-    ? deck.cards
-    : deck.cards.filter(card => card.id !== 'repos' || deck.story.repos.length > 0)
-
   const localRef = useRef<HTMLElement>(null)
   const ref = posterRef ?? localRef
   useEffect(() => {
     const poster = ref.current
-    if ((!emeraldTheme && !sapphireTheme) || !poster || poster.closest('.offscreen-capture')) return
-    const previewProperty = sapphireTheme ? '--sapphire-preview' : '--emerald-preview'
+    if (!poster || poster.closest('.offscreen-capture')) return
 
     // Keep live text accessible while displaying the exact 2× raster on screen.
     let active = true
     async function preview(element: HTMLElement) {
       const { exportPoster } = await import('../exportPoster')
       if (!active) return
-      const png = await exportPoster(element, sapphireTheme ? '#060B18' : '#071311')
-      if (active) element.style.setProperty(previewProperty, `url("${png}")`)
+      const png = await exportPoster(element, THEMES[theme].background)
+      if (active) element.style.setProperty('--poster-preview', `url("${png}")`)
     }
     preview(poster).catch(() => { /* The live cards remain visible if capture fails. */ })
     return () => {
       active = false
-      poster.style.removeProperty(previewProperty)
+      poster.style.removeProperty('--poster-preview')
     }
-  }, [deck, emeraldTheme, sapphireTheme, ref])
+  }, [deck, theme, ref])
 
   return (
     <article className={`lc-long-poster theme-${theme}`} ref={ref}>
-      {visibleCards.map(card => (
+      {deck.cards.map(card => (
         <PosterCardFront
           key={card.id}
           deck={deck}
