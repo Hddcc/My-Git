@@ -2,8 +2,11 @@ import { useMemo, useRef, useState } from 'react'
 import { collect, type Report } from './collect'
 import { LandingConsole } from './components/LandingConsole'
 import { PosterLongView } from './components/PosterLongView'
+import { PromoLogo, PromoModal } from './components/PromoModal'
+import { PromoToast } from './components/PromoToast'
 import { RotaryChuckStage } from './components/RotaryChuckStage'
 import { SlicedSpreadView } from './components/SlicedSpreadView'
+import { PROMO } from './config/promo'
 import { narrative } from './narrative'
 import { THEMES, type Theme, type ViewMode } from './types/deck'
 import { buildImagePrompt, buildMarkdown, downloadFile } from './utils/reportExport'
@@ -11,6 +14,7 @@ import { getDefaultReportYear, sliceReportDeck } from './utils/sliceDeck'
 import { chuckSound } from './utils/soundEngine'
 import './styles/console.css'
 import './styles/chuck.css'
+import './styles/promo.css'
 import './App.css'
 import './poster-themes.css'
 
@@ -48,6 +52,9 @@ export default function App() {
   const [focusSlot, setFocusSlot] = useState<number | null>(null)
   const [soundOn, setSoundOn] = useState(true)
   const [exporting, setExporting] = useState(false)
+  const [promoOpen, setPromoOpen] = useState(false)
+  const [promoToastKind, setPromoToastKind] = useState<'card' | 'poster' | null>(null)
+  const [promoToastNonce, setPromoToastNonce] = useState(0)
 
   const posterRef = useRef<HTMLElement>(null)
   const moreMenuRef = useRef<HTMLDetailsElement>(null)
@@ -60,6 +67,16 @@ export default function App() {
 
   function closeMoreMenu() {
     if (moreMenuRef.current) moreMenuRef.current.open = false
+  }
+
+  function openPromo() {
+    setPromoToastKind(null)
+    setPromoOpen(true)
+  }
+
+  function showPromoToast(kind: 'card' | 'poster') {
+    setPromoToastKind(kind)
+    setPromoToastNonce(value => value + 1)
   }
 
   function toggleSound() {
@@ -97,6 +114,7 @@ export default function App() {
       const { exportPoster } = await import('./exportPoster')
       const png = await exportPoster(posterRef.current, THEMES[theme].background)
       downloadFile(`year-in-git-${deck.report.user.login}-${deck.report.year}.png`, png)
+      showPromoToast('poster')
     } catch {
       setError('长图未能完整生成，请稍后重试。')
     } finally {
@@ -137,6 +155,12 @@ export default function App() {
         </div>
 
         <div className="topbar-right">
+          {!deck && (
+            <button type="button" className="promo-entry-btn" onClick={openPromo}>
+              <PromoLogo size={18} />
+              <span>{PROMO.copy.landingTop}</span>
+            </button>
+          )}
           {deck && (
             <>
               <div className="mode-segmented" role="tablist" aria-label="视图切换">
@@ -168,6 +192,11 @@ export default function App() {
                   长图
                 </button>
               </div>
+
+              <button type="button" className="promo-report-entry" onClick={openPromo}>
+                <PromoLogo size={16} />
+                <span>{PROMO.copy.reportEntry}</span>
+              </button>
 
               <details className="more-menu" ref={moreMenuRef}>
                 <summary className="tool-btn">分享与设置</summary>
@@ -244,20 +273,30 @@ export default function App() {
       </header>
 
       {!deck ? (
-        <LandingConsole
-          login={login}
-          onLoginChange={setLogin}
-          year={year}
-          maxYear={today.getFullYear()}
-          onYearChange={setYear}
-          timezone={timezone}
-          onTimezoneChange={setTimezone}
-          token={token}
-          onTokenChange={setToken}
-          status={status}
-          error={error}
-          onGenerate={generate}
-        />
+        <>
+          <LandingConsole
+            login={login}
+            onLoginChange={setLogin}
+            year={year}
+            maxYear={today.getFullYear()}
+            onYearChange={setYear}
+            timezone={timezone}
+            onTimezoneChange={setTimezone}
+            token={token}
+            onTokenChange={setToken}
+            status={status}
+            error={error}
+            onGenerate={generate}
+          />
+          <div className="promo-discover-wrap">
+            <button type="button" className="promo-discover-pill" onClick={openPromo}>
+              <PromoLogo size={18} />
+              <span>{PROMO.copy.landingLead}</span>
+              <strong>{PROMO.copy.landingProduct}</strong>
+              <span className="promo-discover-action">{PROMO.copy.landingAction}</span>
+            </button>
+          </div>
+        </>
       ) : (
         <section className="report-shell">
           {error && (
@@ -300,6 +339,7 @@ export default function App() {
               theme={theme}
               initialSlot={focusSlot}
               onOpenSpread={() => setViewMode('spread')}
+              onSaveSuccess={() => showPromoToast('card')}
             />
           )}
 
@@ -329,6 +369,21 @@ export default function App() {
                 </button>
               </div>
               <PosterLongView deck={deck} theme={theme} posterRef={posterRef} />
+              <div className="promo-poster-tail">
+                <div className="promo-poster-end">{PROMO.copy.posterEnd}</div>
+                <div className="promo-poster-card">
+                  <div className="promo-poster-brand">
+                    <PromoLogo size={18} />
+                    <span>{PROMO.copy.posterBrand}</span>
+                  </div>
+                  <h3>{PROMO.copy.posterTitle}</h3>
+                  <p>{PROMO.copy.posterDescription}</p>
+                  <div className="promo-poster-actions">
+                    <button type="button" onClick={openPromo}>了解项目与价格</button>
+                    <a href={PROMO.feishuUrl} target="_blank" rel="noopener noreferrer">去飞书看演示 ↗</a>
+                  </div>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="offscreen-capture" aria-hidden="true">
@@ -346,6 +401,14 @@ export default function App() {
           )}
         </section>
       )}
+
+      <PromoToast
+        kind={promoToastKind}
+        nonce={promoToastNonce}
+        onOpenPromo={openPromo}
+        onDismiss={() => setPromoToastKind(null)}
+      />
+      <PromoModal open={promoOpen} onClose={() => setPromoOpen(false)} />
     </main>
   )
 }

@@ -10,6 +10,7 @@ interface RotaryChuckStageProps {
   theme: Theme
   initialSlot?: number | null
   onOpenSpread: () => void
+  onSaveSuccess?: () => void
 }
 
 function isReducedMotion(): boolean {
@@ -29,6 +30,7 @@ export function RotaryChuckStage({
   theme,
   initialSlot = null,
   onOpenSpread,
+  onSaveSuccess,
 }: RotaryChuckStageProps) {
   const startSlot =
     initialSlot !== null && initialSlot >= 0 && initialSlot < deck.cards.length
@@ -350,6 +352,7 @@ export function RotaryChuckStage({
         `year-in-git-${deck.report.user.login}-${deck.report.year}-${card.slotLabel}.png`,
         png
       )
+      onSaveSuccess?.()
     } finally {
       setSavingCard(false)
     }
