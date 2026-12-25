@@ -1,9 +1,12 @@
+import wechatQrSrc from '../assets/微信群卖课.png'
+import qqQrSrc from '../assets/QQ群卖课.jpg'
+
 export const PROMO = {
   organization: 'No-Banana-Green',
   productName: 'OmniDesk 智能客服',
   logoSrc: '',
-  wechatQrSrc: '',
-  qqQrSrc: '',
+  wechatQrSrc,
+  qqQrSrc,
   feishuUrl: 'https://my.feishu.cn/wiki/XFG2wXJ8PiB6mUkF6tGcTo7Enug',
   qqGroup: '1138334756',
   xiaohongshu: '程序员羊肉',
