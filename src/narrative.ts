@@ -1,10 +1,11 @@
 import type { Report } from './collect'
 
 export function calendar({daily, year}: Pick<Report,'daily'|'year'>) {
-  const cells = Array<number>(364).fill(0)
+  const start = Date.UTC(year, 0, 1)
+  const cells = Array<number>((Date.UTC(year + 1, 0, 1) - start) / 86400000).fill(0)
   for (const [date,count] of Object.entries(daily || {})) {
-    const index = Math.floor((Date.parse(date) - Date.UTC(year,0,1)) / 86400000)
-    if (index >= 0) cells[Math.min(index,363)] += count
+    const index = (Date.parse(date) - start) / 86400000
+    if (Number.isInteger(index) && index >= 0 && index < cells.length) cells[index] += count
   }
   return cells
 }

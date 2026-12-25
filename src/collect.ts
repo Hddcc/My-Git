@@ -19,6 +19,7 @@ type User = {
 }
 
 type Commit = {
+  sha?: string
   commit: { author?: { date: string }; committer?: { date: string } }
   repository?: { name: string; full_name?: string; html_url?: string; fork?: boolean }
 }
@@ -84,8 +85,7 @@ export async function collect(
   token: string,
   progress: (s: string) => void
 ): Promise<Report> {
-  // v6 refreshes reports created before daily commit data was added.
-  const cacheKey = `year-in-git:v6:${login.trim().toLowerCase()}:${year}:${timezone}`
+  const cacheKey = `year-in-git:v7:${login.trim().toLowerCase()}:${year}:${timezone}`
   const useCache = !token && year < new Date().getFullYear()
   if (useCache && typeof sessionStorage !== 'undefined') {
     const cached = sessionStorage.getItem(cacheKey)
@@ -147,6 +147,43 @@ export async function collect(
    * Fallback collector using GitHub's independent Search API rate-limit bucket (10 req/min)
    * when unauthenticated Core REST API quota (60/hr) is temporarily exhausted.
    */
+  const incomplete = 'GitHub 未返回完整的提交明细，无法生成准确的年度报告。请稍后重试或填写 GitHub Token。'
+
+  // Each collector gets a fresh accumulator: never mix a partial REST run with Search.
+  function commitStats() {
+    const days = new Map<string, number>()
+    const hours = Array<number>(24).fill(0)
+    const seen = new Set<string>()
+    const local = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', hourCycle: 'h23',
+    })
+    function add(repo: Repo, item: Commit) {
+      const raw = item.commit.author?.date || item.commit.committer?.date
+      if (!raw || !Number.isFinite(Date.parse(raw))) throw new Error(incomplete)
+      const key = `${repo.name}:${item.sha}`
+      if (item.sha && seen.has(key)) return
+      if (item.sha) seen.add(key)
+      const parts = local.formatToParts(new Date(raw))
+      const get = (type: string) => parts.find(p => p.type === type)!.value
+      if (+get('year') !== year) return
+      const day = `${year}-${get('month')}-${get('day')}`
+      days.set(day, (days.get(day) || 0) + 1)
+      hours[+get('hour')]++
+      repo.commits++
+    }
+    function summarize() {
+      const months = Array<number>(12).fill(0)
+      let commits = 0
+      for (const [day, count] of days) {
+        months[Number(day.slice(5, 7)) - 1] += count
+        commits += count
+      }
+      return { days, hours, months, commits, ...computeStreaks(days) }
+    }
+    return { add, summarize }
+  }
+
   async function collectViaSearchBucket(): Promise<Report> {
     const warnings: string[] = []
     const owner = login.trim()
@@ -155,8 +192,12 @@ export async function collect(
     const repoSearch = await github<{
       total_count: number
       items: Repo[]
+      incomplete_results?: boolean
     }>(`/search/repositories?q=${encodeURIComponent(`user:${owner} fork:false`)}&sort=updated&per_page=100`)
 
+    if (repoSearch.incomplete_results || repoSearch.total_count !== repoSearch.items.length) {
+      throw new Error(incomplete)
+    }
     const firstOwner = repoSearch.items[0]?.owner
     let resolvedLogin = firstOwner?.login || owner
     let avatarUrl = firstOwner?.avatar_url || `https://github.com/${encodeURIComponent(owner)}.png`
@@ -187,63 +228,47 @@ export async function collect(
       if (!r.fork) repoMap.set(r.name, { ...r, commits: 0 })
     }
 
-    const months: number[] = Array(12).fill(0)
-    const hours: number[] = Array(24).fill(0)
-    const days = new Map<string, number>()
-    const local = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      hourCycle: 'h23',
-    })
-
+    const stats = commitStats()
     progress(`正在检索 ${year} 年度提交轨迹…`)
     // GitHub Commit Search does not reliably honor `fork:false` in this query
     // and can return zero results even when the user's repositories contain commits.
     // Repositories are already restricted to non-forks above, so filter at the
     // repository level instead of excluding the entire search result set here.
-    const commitQuery = `author:${resolvedLogin} user:${resolvedLogin} author-date:${year}-01-01..${year}-12-31`
-    let totalCommitsFromSearch = 0
-    let sampledCommits = 0
-
-    for (let page = 1; page <= 3; page++) {
+    const commitQuery = `author:${resolvedLogin} user:${resolvedLogin} author-date:${year - 1}-12-31..${year + 1}-01-01`
+    // Reserve three anonymous Search requests for PRs and issues.
+    const maxPages = firstOwner ? 6 : 5
+    const results = new Set<string>()
+    let expected: number | undefined
+    for (let page = 1; page <= maxPages; page++) {
       const res = await github<{
         total_count: number
+        incomplete_results?: boolean
         items: Commit[]
       }>(
         `/search/commits?q=${encodeURIComponent(commitQuery)}&sort=author-date&order=desc&per_page=100&page=${page}`,
         'application/vnd.github.cloak-preview+json'
       )
-      totalCommitsFromSearch = res.total_count
-      for (const item of res.items) {
-        const raw = item.commit.author?.date || item.commit.committer?.date
-        if (!raw) continue
-        const parts = local.formatToParts(new Date(raw))
-        const get = (type: string) => parts.find(p => p.type === type)?.value || '0'
-        if (+get('year') !== year) continue
-
-        const day = `${year}-${get('month')}-${get('day')}`
-        days.set(day, (days.get(day) || 0) + 1)
-        months[+get('month') - 1]++
-        hours[+get('hour')]++
-        sampledCommits++
-
-        const repoName = item.repository?.name
-        if (repoName && repoMap.has(repoName)) {
-          repoMap.get(repoName)!.commits++
-        }
+      expected ??= res.total_count
+      if (res.incomplete_results || expected !== res.total_count || expected > maxPages * 100) {
+        throw new Error(incomplete)
       }
-      if (res.items.length < 100) break
+      for (const item of res.items) {
+        if (!item.repository?.name || !item.sha) throw new Error(incomplete)
+        results.add(`${item.repository.name}:${item.sha}`)
+        if (item.repository.fork) continue
+        const repo = repoMap.get(item.repository.name)
+        if (!repo) throw new Error(incomplete)
+        stats.add(repo, item)
+      }
+      if (results.size === expected || res.items.length < 100) break
     }
+    if (results.size !== expected) throw new Error(incomplete)
+    const { days, months, hours, commits, longestStreak, mostActiveDate } = stats.summarize()
 
     const languageCounts = new Map<string, number>()
     for (const repo of repoMap.values()) {
       if (repo.language && repo.commits) {
         languageCounts.set(repo.language, (languageCounts.get(repo.language) || 0) + repo.commits)
-      } else if (repo.language && sampledCommits === 0) {
-        languageCounts.set(repo.language, (languageCounts.get(repo.language) || 0) + 1)
       }
     }
 
@@ -265,19 +290,13 @@ export async function collect(
     const mergedPullRequests = await count('is:pr is:merged merged')
     const issues = await count('is:issue created')
 
-    const { longestStreak, mostActiveDate } = computeStreaks(days)
     const repos = [...repoMap.values()].sort((a, b) => b.commits - a.commits)
     const languages = [...languageCounts]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
     const createdRepositories = repos.filter(r => r.created_at.startsWith(`${year}-`)).length
     const participatedRepositories = repos.filter(r => r.commits > 0).length
-    const commits = Math.max(totalCommitsFromSearch, sampledCommits)
-
     warnings.push('部分 GitHub 资料暂不可用，年度报告中会明确标示未能读取的内容。')
-    if (totalCommitsFromSearch > sampledCommits) {
-      warnings.push(`时间分布基于最近 ${sampledCommits} 次公开提交抽样计算。`)
-    }
 
     return {
       user,
@@ -321,41 +340,20 @@ export async function collect(
       r => !r.pushed_at || r.pushed_at >= cutoff || r.created_at >= cutoff
     )
 
-    const months: number[] = Array(12).fill(0)
-    const hours: number[] = Array(24).fill(0)
-    const days = new Map<string, number>()
+    const stats = commitStats()
     const languageCounts = new Map<string, number>()
-    const local = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      hourCycle: 'h23',
-    })
     const range = `since=${year - 1}-12-31T00:00:00Z&until=${year + 1}-01-02T00:00:00Z`
     const path = (repo: Repo) => `/repos/${owner}/${encodeURIComponent(repo.name)}`
-    let commits = 0
-
     for (const [i, repo] of activeCandidateRepos.entries()) {
       progress(`读取提交记录（${i + 1}/${activeCandidateRepos.length}）：${repo.name}`)
       try {
         for await (const item of pages<Commit>(`${path(repo)}/commits?author=${owner}&${range}`)) {
-          const raw = item.commit.author?.date || item.commit.committer?.date
-          if (!raw) continue
-          const parts = local.formatToParts(new Date(raw))
-          const get = (type: string) => parts.find(p => p.type === type)?.value || '0'
-          if (+get('year') !== year) continue
-          const day = `${year}-${get('month')}-${get('day')}`
-          days.set(day, (days.get(day) || 0) + 1)
-          months[+get('month') - 1]++
-          hours[+get('hour')]++
-          commits++
-          repo.commits++
+          stats.add(repo, item)
         }
       } catch (err) {
         if (err instanceof RateLimitError) throw err
-        warnings.push(`仓库 ${repo.name} 的提交记录未能完整读取`)
+        if (err instanceof Error && /Git Repository is empty/i.test(err.message)) continue
+        throw new Error(`仓库 ${repo.name} 的提交记录未能完整读取，请稍后重试。`, { cause: err })
       }
       if (repo.language && repo.commits) {
         languageCounts.set(repo.language, (languageCounts.get(repo.language) || 0) + repo.commits)
@@ -398,7 +396,7 @@ export async function collect(
       }
     }
 
-    const { longestStreak, mostActiveDate } = computeStreaks(days)
+    const { days, months, hours, commits, longestStreak, mostActiveDate } = stats.summarize()
     const languages = [...languageCounts]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
@@ -438,15 +436,7 @@ export async function collect(
     return result
   } catch (err) {
     if (err instanceof RateLimitError && !token) {
-      const fallbackResult = await collectViaSearchBucket()
-      if (useCache && typeof sessionStorage !== 'undefined') {
-        try {
-          sessionStorage.setItem(cacheKey, JSON.stringify(fallbackResult))
-        } catch {
-          /* ignore */
-        }
-      }
-      return fallbackResult
+      return collectViaSearchBucket()
     }
     throw err
   }
