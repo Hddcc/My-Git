@@ -2,9 +2,13 @@ interface MonthBarsProps {
   months: number[]
   peak: number
   warmMagazine?: boolean
+  obsidianTheme?: boolean
+  emeraldTheme?: boolean
+  sapphireTheme?: boolean
 }
 
-export function MonthBars({ months, peak, warmMagazine = false }: MonthBarsProps) {
+export function MonthBars({ months, peak, warmMagazine = false, obsidianTheme = false, emeraldTheme = false, sapphireTheme = false }: MonthBarsProps) {
+  const fixedBaseline = obsidianTheme || emeraldTheme || sapphireTheme
   return (
     <div className="lc-bars">
       {months.map((n, i) => {
@@ -22,9 +26,9 @@ export function MonthBars({ months, peak, warmMagazine = false }: MonthBarsProps
             </span>
             <div className="lc-bar-well">
               <div
-                className="lc-bar-fill"
+                className={fixedBaseline && n === 0 ? 'lc-bar-fill is-zero' : 'lc-bar-fill'}
                 style={{
-                  height: warmMagazine
+                  height: warmMagazine || fixedBaseline
                     ? n === 0
                       ? '3px'
                       : `${Math.max(12, Math.round(ratio * 100))}%`

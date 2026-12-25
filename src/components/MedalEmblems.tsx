@@ -176,10 +176,30 @@ export function CardMedalCrest({ kind }: { kind: CardKind }) {
 /**
  * 6-Axis Annual Coding Profile Radar Chart SVG
  */
-export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions: DimensionBar[]; warmMagazine?: boolean }) {
+interface RadarProps {
+  dimensions: DimensionBar[]
+  warmMagazine?: boolean
+  obsidianTheme?: boolean
+  emeraldTheme?: boolean
+  sapphireTheme?: boolean
+}
+
+export function SixAxisRadar({ dimensions, warmMagazine = false, obsidianTheme = false, emeraldTheme = false, sapphireTheme = false }: RadarProps) {
+  const compact = warmMagazine || obsidianTheme || emeraldTheme || sapphireTheme
+  const palette = sapphireTheme ? {
+    grid: 'rgba(147,197,253,.22)', fill: '#4E9BFF', stroke: '#68B5FF',
+    point: '#060B18', outline: '#B5DEFF', label: '#A9BDD9',
+  } : emeraldTheme ? {
+    grid: 'rgba(126,232,200,.22)', fill: '#3EE0A2', stroke: '#4CE5B0',
+    point: '#071311', outline: '#6BF0D0', label: '#A8C4BA',
+  } : obsidianTheme ? {
+    grid: 'rgba(230,201,139,.22)', fill: '#E6C27A', stroke: '#E6C27A',
+    point: '#0E1118', outline: '#E6C27A', label: '#BDB6A9',
+  } : undefined
+  const grid = palette?.grid
   const cx = 140
   const cy = 112
-  const maxR = warmMagazine ? 55 : 84
+  const maxR = compact ? 55 : 84
   const levels = [0.33, 0.66, 1]
   const plottedRatio = (ratio: number) => warmMagazine
     ? 0.22 + Math.max(0, Math.min(1, ratio)) * 0.78
@@ -201,14 +221,14 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
     .join(' ')
 
   return (
-    <svg className="radar-chart-svg" width={warmMagazine ? 204 : undefined} height={warmMagazine ? 164 : undefined} viewBox={warmMagazine ? '38 30 204 164' : '0 0 280 224'} preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图" style={warmMagazine ? { fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" } : undefined}>
-      <defs>
+    <svg className="radar-chart-svg" width={compact ? 204 : undefined} height={compact ? 164 : undefined} viewBox={compact ? '38 30 204 164' : '0 0 280 224'} preserveAspectRatio="xMidYMid meet" aria-label="年度开发者六维能力星图" style={compact ? { fontFamily: "'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" } : undefined}>
+      {!palette && <defs>
         <linearGradient id="radar-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.48" />
           <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.28" />
           <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.34" />
         </linearGradient>
-      </defs>
+      </defs>}
 
       {/* Hexagonal grid rings */}
       {levels.map((lvl, li) => (
@@ -221,8 +241,9 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
             })
             .join(' ')}
           fill="none"
-          stroke={warmMagazine ? '#DDD4C6' : 'rgba(245, 196, 105, 0.22)'}
-          strokeWidth={warmMagazine ? '1' : li === 2 ? '1.3' : '0.9'}
+          stroke={grid ?? (warmMagazine ? '#DDD4C6' : 'rgba(245, 196, 105, 0.22)')}
+          strokeWidth={compact ? '1' : li === 2 ? '1.3' : '0.9'}
+          strokeDasharray={sapphireTheme && li < 2 ? '2 3' : undefined}
         />
       ))}
 
@@ -236,7 +257,7 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke={warmMagazine ? '#DDD4C6' : 'rgba(245, 196, 105, 0.16)'}
+            stroke={grid ?? (warmMagazine ? '#DDD4C6' : 'rgba(245, 196, 105, 0.16)')}
             strokeWidth="0.9"
           />
         )
@@ -245,26 +266,26 @@ export function SixAxisRadar({ dimensions, warmMagazine = false }: { dimensions:
       {/* Data polygon */}
       <polygon
         points={dataPoints}
-        fill={warmMagazine ? '#9E7030' : 'url(#radar-fill)'}
-        fillOpacity={warmMagazine ? '0.14' : undefined}
-        stroke={warmMagazine ? '#9E7030' : '#FDE68A'}
-        strokeWidth={warmMagazine ? '1.6' : '2'}
+        fill={palette?.fill ?? (warmMagazine ? '#9E7030' : 'url(#radar-fill)')}
+        fillOpacity={sapphireTheme ? '0.20' : palette ? '0.18' : warmMagazine ? '0.14' : undefined}
+        stroke={palette?.stroke ?? (warmMagazine ? '#9E7030' : '#FDE68A')}
+        strokeWidth={compact ? '1.6' : '2'}
       />
 
       {/* Glowing vertices & labels */}
       {dimensions.map((d, i) => {
         const v = pointAt(i, plottedRatio(d.ratio))
-        const lbl = pointAt(i, warmMagazine ? 1.3 : 1.27)
+        const lbl = pointAt(i, compact ? 1.3 : 1.27)
         return (
           <g key={d.key}>
-            <circle cx={v.x} cy={v.y} r={warmMagazine ? '3' : '3.4'} fill={warmMagazine ? '#FBF9F4' : '#FFFBEB'} stroke={warmMagazine ? '#9E7030' : '#F59E0B'} strokeWidth="1.5" />
+            <circle cx={v.x} cy={v.y} r={compact ? '3' : '3.4'} fill={palette?.point ?? (warmMagazine ? '#FBF9F4' : '#FFFBEB')} stroke={palette?.outline ?? (warmMagazine ? '#9E7030' : '#F59E0B')} strokeWidth="1.5" />
             <text
               x={lbl.x}
               y={lbl.y}
               textAnchor="middle"
               dominantBaseline="middle"
               className="radar-axis-label"
-              style={warmMagazine ? { fill: '#595149', fontSize: '11px', fontWeight: 600 } : undefined}
+              style={compact ? { fill: palette?.label ?? '#595149', fontSize: '11px', fontWeight: 600 } : undefined}
             >
               {d.label}
             </text>
