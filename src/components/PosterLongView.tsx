@@ -99,7 +99,11 @@ export function PosterLongView({ onToggleAnonymous, onThemeChange, onSave, expor
       <div className="gallery-dock" ref={dock}>
         <div className="gallery-hint" role="status" aria-hidden={!hint}>
           {anonymous ? '已开启匿名，长图底部用户名已隐藏' : '已关闭匿名，长图底部用户名已恢复'}
-          <button type="button" disabled={!hint} onClick={() => { setHint(false); reveal(footer()) }}>查看底部效果</button>
+          <button type="button" disabled={!hint} onClick={() => {
+            setHint(false)
+            // Let the focused hint button blur before starting smooth scrolling.
+            requestAnimationFrame(() => reveal(footer()))
+          }}>查看底部效果</button>
         </div>
         <div className="gallery-themes" role="group" aria-label="长图主题">
           {themes.map(key => (
