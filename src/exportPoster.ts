@@ -1,7 +1,14 @@
 import { domToPng } from 'modern-screenshot'
+import { isMobileExport, pngBytes } from './utils/exportEnvironment'
 
 const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 
+export async function renderPosterToPngBytes(poster: HTMLElement, backgroundColor: string, name: string) {
+  const png = await exportPoster(poster, backgroundColor)
+  return { name, data: pngBytes(png) }
+}
+
+// Shared renderer for individual downloads and ZIP entries.
 export async function exportPoster(poster: HTMLElement, backgroundColor: string) {
   const isWarmGilded = poster.classList.contains('theme-gilded')
   const obsidianTheme = poster.classList.contains('theme-obsidian')
@@ -41,7 +48,6 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
   await nextFrame()
 
   const width = poster.offsetWidth
-  const scale = 2
   const captureHost = document.createElement('div')
   const clone = poster.cloneNode(true) as HTMLElement
   // Capture the live sections and continuous background, never the preview overlay.
@@ -75,6 +81,9 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
     await nextFrame()
 
     const height = clone.scrollHeight
+    const scale = isLongPoster && isMobileExport() && height * 2 > 4096
+      ? Math.min(1.5, 4096 / height)
+      : 2
     const png = await domToPng(clone, {
       width,
       height,
@@ -87,7 +96,8 @@ export async function exportPoster(poster: HTMLElement, backgroundColor: string)
     image.src = png
     await image.decode()
     console.info(`[海报] 预览 ${width} × ${height} CSS px，PNG ${image.naturalWidth} × ${image.naturalHeight} px`)
-    if (image.naturalWidth !== width * scale || image.naturalHeight !== height * scale) {
+    // modern-screenshot floors fractional canvas dimensions.
+    if (image.naturalWidth !== Math.floor(width * scale) || image.naturalHeight !== Math.floor(height * scale)) {
       throw new Error('Unexpected PNG dimensions')
     }
     return png

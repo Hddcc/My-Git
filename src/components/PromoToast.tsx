@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
-type PromoToastKind = 'card' | 'poster'
+const successMessages = {
+  card: '高清卡片已保存',
+  cards: '全部 6 张高清卡片已保存',
+  poster: '高清长图已保存',
+}
+export type PromoToastKind = keyof typeof successMessages
 
 interface PromoToastProps {
   kind: PromoToastKind | null
@@ -62,7 +67,7 @@ export function PromoToast({ kind, nonce, onOpenPromo, onDismiss }: PromoToastPr
       onMouseEnter={clearTimer}
       onMouseLeave={() => startTimer(3000)}
     >
-      <span className="promo-toast-success">✓ {kind === 'card' ? '高清卡片已保存' : '高清长图已保存'}</span>
+      <span className="promo-toast-success">✓ {successMessages[kind]}</span>
       <span className="promo-toast-divider" aria-hidden="true" />
       <button
         type="button"

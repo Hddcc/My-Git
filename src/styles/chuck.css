@@ -543,6 +543,26 @@
   text-wrap: balance;
 }
 
+.spread-top-actions {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+  min-width: 0;
+}
+.spread-top-actions .holo-spin-deal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+  min-width: 152px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.spread-top-actions:disabled button { cursor: wait; }
+.spread-header p[role=alert] { color: #fca5a5; margin-top: 8px; }
+.spread-stage .flat-card-export { width: 372px; height: 498px; }
+
 .spread-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));

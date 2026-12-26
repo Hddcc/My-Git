@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CardSlice, CarouselPhase, SlicedDeck, Theme } from '../types/deck'
 import { THEMES } from '../types/deck'
-import { downloadFile } from '../utils/reportExport'
 import { chuckSound } from '../utils/soundEngine'
 import { AnonymousToggle, type AnonymousControl, PosterCardBack, PosterCardFront } from './PosterCardFace'
 
@@ -10,7 +9,7 @@ interface RotaryChuckStageProps extends AnonymousControl {
   theme: Theme
   initialSlot?: number | null
   onOpenSpread: () => void
-  onSaveSuccess?: () => void
+  onSaveImage: (name: string, png: string) => void
 }
 
 function isReducedMotion(): boolean {
@@ -32,7 +31,7 @@ export function RotaryChuckStage({
   onOpenSpread,
   anonymous,
   onToggleAnonymous,
-  onSaveSuccess,
+  onSaveImage,
 }: RotaryChuckStageProps) {
   const startSlot =
     initialSlot !== null && initialSlot >= 0 && initialSlot < deck.cards.length
@@ -350,11 +349,12 @@ export function RotaryChuckStage({
       const { exportPoster } = await import('../exportPoster')
       const png = await exportPoster(flatExportRef.current, THEMES[theme].background)
       const card = deck.cards[activeIndex]
-      downloadFile(
+      onSaveImage(
         `year-in-git-${deck.report.user.login}-${deck.report.year}-${card.slotLabel}.png`,
         png
       )
-      onSaveSuccess?.()
+    } catch {
+      window.alert('卡片生成失败，请稍后重试。')
     } finally {
       setSavingCard(false)
     }
@@ -533,7 +533,7 @@ export function RotaryChuckStage({
           <span className="dock-divider" aria-hidden="true" />
 
           <button type="button" className="holo-pill-btn" onClick={handleFlip}>
-            {flipped ? '看正面' : '看背面'}
+            翻页
           </button>
 
           <AnonymousToggle anonymous={anonymous} onToggleAnonymous={onToggleAnonymous} />

@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { collect, type Report } from './collect'
 import { LandingConsole } from './components/LandingConsole'
-import { LongPoster, PosterLongView } from './components/PosterLongView'
+import { ImageSavePreview } from './components/ImageSavePreview'
+import { isMobileExport, pngBytes } from './utils/exportEnvironment'
+import { PosterLongView } from './components/PosterLongView'
 import { PromoLogo, PromoModal } from './components/PromoModal'
-import { PromoToast } from './components/PromoToast'
+import { PromoToast, type PromoToastKind } from './components/PromoToast'
 import { RotaryChuckStage } from './components/RotaryChuckStage'
 import { SlicedSpreadView } from './components/SlicedSpreadView'
 import { PROMO } from './config/promo'
@@ -51,11 +53,10 @@ export default function App() {
   const onToggleAnonymous = () => setAnonymous(value => !value)
   const [theme, setTheme] = useState<Theme>('gilded')
   const [viewMode, setViewMode] = useState<ViewMode>('carousel')
-  const [focusSlot, setFocusSlot] = useState<number | null>(null)
   const [soundOn, setSoundOn] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [promoOpen, setPromoOpen] = useState(false)
-  const [promoToastKind, setPromoToastKind] = useState<'card' | 'poster' | null>(null)
+  const [promoToastKind, setPromoToastKind] = useState<PromoToastKind | null>(null)
   const [promoToastNonce, setPromoToastNonce] = useState(0)
 
   const posterRef = useRef<HTMLElement>(null)
@@ -76,7 +77,7 @@ export default function App() {
     setPromoOpen(true)
   }
 
-  function showPromoToast(kind: 'card' | 'poster') {
+  function showPromoToast(kind: PromoToastKind) {
     setPromoToastKind(kind)
     setPromoToastNonce(value => value + 1)
   }
@@ -98,13 +99,24 @@ export default function App() {
     try {
       const data = await collect(login.trim(), year, timezone, token.trim(), setStatus)
       setViewMode('carousel')
-      setFocusSlot(null)
       setReport(data)
     } catch (e) {
       setError(`生成失败：${e instanceof Error ? e.message : '未知错误'}`)
     } finally {
       setStatus('')
     }
+  }
+
+  const [preview, setPreview] = useState<File | null>(null)
+
+  function saveImage(kind: 'card' | 'poster', name: string, png: string) {
+    if (!isMobileExport()) {
+      downloadFile(name, png)
+      showPromoToast(kind)
+      return
+    }
+    const bytes = pngBytes(png)
+    setPreview(new File([bytes], anonymous ? `github-wrapped-${kind}.png` : name, { type: 'image/png' }))
   }
 
   async function savePoster() {
@@ -115,8 +127,7 @@ export default function App() {
     try {
       const { exportPoster } = await import('./exportPoster')
       const png = await exportPoster(posterRef.current, THEMES[theme].background)
-      downloadFile(`year-in-git-${deck.report.user.login}-${deck.report.year}.png`, png)
-      showPromoToast('poster')
+      saveImage('poster', `year-in-git-${deck.report.user.login}-${deck.report.year}.png`, png)
     } catch {
       setError('长图未能完整生成，请稍后重试。')
     } finally {
@@ -144,9 +155,6 @@ export default function App() {
               >
                 ← 重新查询
               </button>
-              <span className="active-user-pill">
-                @{deck.report.user.login} · {deck.report.year} · {deck.periodLabel}
-              </span>
             </>
           ) : (
             <span className="brand-mark">
@@ -163,6 +171,7 @@ export default function App() {
                 <button
                   type="button"
                   role="tab"
+                  disabled={exporting}
                   aria-selected={viewMode === 'carousel'}
                   className={viewMode === 'carousel' ? 'is-active' : ''}
                   onClick={() => setViewMode('carousel')}
@@ -172,6 +181,7 @@ export default function App() {
                 <button
                   type="button"
                   role="tab"
+                  disabled={exporting}
                   aria-selected={viewMode === 'spread'}
                   className={viewMode === 'spread' ? 'is-active' : ''}
                   onClick={() => setViewMode('spread')}
@@ -181,6 +191,7 @@ export default function App() {
                 <button
                   type="button"
                   role="tab"
+                  disabled={exporting}
                   aria-selected={viewMode === 'poster'}
                   className={viewMode === 'poster' ? 'is-active' : ''}
                   onClick={() => setViewMode('poster')}
@@ -226,14 +237,16 @@ export default function App() {
 
                   <hr className="popover-hr" />
 
-                  <button
-                    type="button"
-                    className="popover-item is-highlight"
-                    onClick={savePoster}
-                    disabled={exporting}
-                  >
-                    {exporting ? '正在合成长图…' : '保存完整长图 (PNG)'}
-                  </button>
+                  {viewMode === 'poster' && (
+                    <button
+                      type="button"
+                      className="popover-item is-highlight"
+                      onClick={savePoster}
+                      disabled={exporting}
+                    >
+                      {exporting ? '正在合成长图…' : '保存完整长图 (PNG)'}
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -335,9 +348,8 @@ export default function App() {
               theme={theme}
               anonymous={anonymous}
               onToggleAnonymous={onToggleAnonymous}
-              initialSlot={focusSlot}
               onOpenSpread={() => setViewMode('spread')}
-              onSaveSuccess={() => showPromoToast('card')}
+              onSaveImage={(name, png) => saveImage('card', name, png)}
             />
           )}
 
@@ -346,17 +358,13 @@ export default function App() {
               deck={deck}
               anonymous={anonymous}
               onToggleAnonymous={onToggleAnonymous}
-              onFocusInChuck={idx => {
-                setFocusSlot(idx)
-                setViewMode('carousel')
-              }}
-              onSaveLongPoster={savePoster}
-              exporting={exporting}
+              onExportingChange={setExporting}
+              onSaveSuccess={() => showPromoToast('cards')}
               theme={theme}
             />
           )}
 
-          {viewMode === 'poster' ? (
+          {viewMode === 'poster' && (
             <div className="poster-view-stage">
               <PosterLongView
                 deck={deck} theme={theme} posterRef={posterRef} anonymous={anonymous}
@@ -379,23 +387,11 @@ export default function App() {
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="offscreen-capture" aria-hidden="true">
-              <LongPoster deck={deck} theme={theme} posterRef={posterRef} anonymous={anonymous} />
-            </div>
-          )}
-
-          {!!deck.report.warnings.length && (
-            <details className="footnote-notice">
-              <summary>数据统计说明</summary>
-              {deck.report.warnings.map(w => (
-                <p key={w}>{w}</p>
-              ))}
-            </details>
           )}
         </section>
       )}
 
+      {preview && <ImageSavePreview file={preview} onClose={() => setPreview(null)} />}
       <PromoToast
         kind={promoToastKind}
         nonce={promoToastNonce}
