@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { SlicedDeck, Theme } from '../types/deck'
 import { chuckSound } from '../utils/soundEngine'
-import { PosterCardBack, PosterCardFront } from './PosterCardFace'
+import { AnonymousToggle, type AnonymousControl, PosterCardBack, PosterCardFront } from './PosterCardFace'
 
-interface SlicedSpreadViewProps {
+interface SlicedSpreadViewProps extends AnonymousControl {
   deck: SlicedDeck
   onFocusInChuck: (index: number) => void
   onSaveLongPoster: () => void
@@ -14,6 +14,8 @@ interface SlicedSpreadViewProps {
 export function SlicedSpreadView({
   deck,
   onFocusInChuck,
+  anonymous,
+  onToggleAnonymous,
   onSaveLongPoster,
   exporting,
   theme,
@@ -38,6 +40,7 @@ export function SlicedSpreadView({
         </h2>
         <p>{deck.periodLabel}的公开代码记录 · 共 6 张卡片，可翻转查看或保存长图。</p>
         <div className="spread-top-actions">
+          <AnonymousToggle anonymous={anonymous} onToggleAnonymous={onToggleAnonymous} />
           <button
             type="button"
             className="holo-spin-deal-btn"
@@ -75,12 +78,12 @@ export function SlicedSpreadView({
               <div className={`holo-flip-body spread-flip ${isFlipped ? 'is-flipped' : ''}`}>
                 <div className="holo-face holo-face-front">
                   <div className="holo-metallic-rim" />
-                  <PosterCardFront deck={deck} card={card} theme={theme} standalone />
+                  <PosterCardFront anonymous={anonymous} deck={deck} card={card} theme={theme} standalone />
                   <div className="holo-iridescent-foil is-auto" />
                 </div>
                 <div className="holo-face holo-face-back">
                   <div className="holo-metallic-rim" />
-                  <PosterCardBack deck={deck} card={card} />
+                  <PosterCardBack anonymous={anonymous} deck={deck} card={card} />
                 </div>
               </div>
             </div>

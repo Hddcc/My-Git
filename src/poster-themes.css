@@ -1034,9 +1034,22 @@
   width:372px; min-width:372px; max-width:372px;
   padding:0; gap:0; border:0; border-radius:0; box-shadow:none;
 }
-.lc-long-poster::after {
-  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:var(--poster-preview,none) center / 100% 100% no-repeat;
+/* Preserve the footer track, even when its contents are hidden. */
+.mag-card-foot:not(.mag-card-foot-archive),
+.mag-card-foot-archive > span:first-child,
+.lc-back-handle, .lc-back-foot > span:first-child {
+  transition: opacity 220ms ease, visibility 220ms, border-top-color 220ms ease;
+}
+.lc-card.magazine-face.is-anonymous .mag-card-foot:not(.mag-card-foot-archive),
+.lc-card.magazine-face.is-anonymous .mag-card-foot-archive > span:first-child,
+.lc-card-back.is-anonymous :is(.lc-back-handle, .lc-back-foot > span:first-child) {
+  opacity: 0;
+  visibility: hidden;
+  border-top-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mag-card-foot:not(.mag-card-foot-archive), .mag-card-foot-archive > span:first-child,
+  .lc-back-handle, .lc-back-foot > span:first-child { transition: none; }
 }
 .lc-long-poster > .lc-card.magazine-face.is-stacked {
   flex:none; margin:0; padding-bottom:20px;

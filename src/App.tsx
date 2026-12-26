@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { collect, type Report } from './collect'
 import { LandingConsole } from './components/LandingConsole'
-import { PosterLongView } from './components/PosterLongView'
+import { LongPoster, PosterLongView } from './components/PosterLongView'
 import { PromoLogo, PromoModal } from './components/PromoModal'
 import { PromoToast } from './components/PromoToast'
 import { RotaryChuckStage } from './components/RotaryChuckStage'
@@ -47,6 +47,8 @@ export default function App() {
   const [report, setReport] = useState<Report | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [anonymous, setAnonymous] = useState(false)
+  const onToggleAnonymous = () => setAnonymous(value => !value)
   const [theme, setTheme] = useState<Theme>('gilded')
   const [viewMode, setViewMode] = useState<ViewMode>('carousel')
   const [focusSlot, setFocusSlot] = useState<number | null>(null)
@@ -331,6 +333,8 @@ export default function App() {
               key={deck.deckKey}
               deck={deck}
               theme={theme}
+              anonymous={anonymous}
+              onToggleAnonymous={onToggleAnonymous}
               initialSlot={focusSlot}
               onOpenSpread={() => setViewMode('spread')}
               onSaveSuccess={() => showPromoToast('card')}
@@ -340,6 +344,8 @@ export default function App() {
           {viewMode === 'spread' && (
             <SlicedSpreadView
               deck={deck}
+              anonymous={anonymous}
+              onToggleAnonymous={onToggleAnonymous}
               onFocusInChuck={idx => {
                 setFocusSlot(idx)
                 setViewMode('carousel')
@@ -352,17 +358,11 @@ export default function App() {
 
           {viewMode === 'poster' ? (
             <div className="poster-view-stage">
-              <div className="poster-view-bar">
-                <button
-                  type="button"
-                  className="holo-spin-deal-btn"
-                  onClick={savePoster}
-                  disabled={exporting}
-                >
-                  {exporting ? '正在合成高清长图…' : '保存高清长图'}
-                </button>
-              </div>
-              <PosterLongView deck={deck} theme={theme} posterRef={posterRef} />
+              <PosterLongView
+                deck={deck} theme={theme} posterRef={posterRef} anonymous={anonymous}
+                onToggleAnonymous={onToggleAnonymous} onThemeChange={setTheme}
+                exporting={exporting} onSave={savePoster}
+              />
               <div className="promo-poster-tail">
                 <div className="promo-poster-end">{PROMO.copy.posterEnd}</div>
                 <div className="promo-poster-card">
@@ -381,7 +381,7 @@ export default function App() {
             </div>
           ) : (
             <div className="offscreen-capture" aria-hidden="true">
-              <PosterLongView deck={deck} theme={theme} posterRef={posterRef} />
+              <LongPoster deck={deck} theme={theme} posterRef={posterRef} anonymous={anonymous} />
             </div>
           )}
 

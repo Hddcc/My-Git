@@ -3,9 +3,9 @@ import type { CardSlice, CarouselPhase, SlicedDeck, Theme } from '../types/deck'
 import { THEMES } from '../types/deck'
 import { downloadFile } from '../utils/reportExport'
 import { chuckSound } from '../utils/soundEngine'
-import { PosterCardBack, PosterCardFront } from './PosterCardFace'
+import { AnonymousToggle, type AnonymousControl, PosterCardBack, PosterCardFront } from './PosterCardFace'
 
-interface RotaryChuckStageProps {
+interface RotaryChuckStageProps extends AnonymousControl {
   deck: SlicedDeck
   theme: Theme
   initialSlot?: number | null
@@ -30,6 +30,8 @@ export function RotaryChuckStage({
   theme,
   initialSlot = null,
   onOpenSpread,
+  anonymous,
+  onToggleAnonymous,
   onSaveSuccess,
 }: RotaryChuckStageProps) {
   const startSlot =
@@ -442,7 +444,7 @@ export function RotaryChuckStage({
                   >
                     <div className="holo-face holo-face-front">
                       <div className="holo-metallic-rim" aria-hidden="true" />
-                      <PosterCardFront deck={deck} card={card} theme={theme} standalone />
+                      <PosterCardFront anonymous={anonymous} deck={deck} card={card} theme={theme} standalone />
                       <div className="holo-iridescent-foil" aria-hidden="true" />
                       <div className="holo-diagonal-beam" aria-hidden="true" />
                       <div className="holo-sparkle-glints" aria-hidden="true" />
@@ -452,6 +454,7 @@ export function RotaryChuckStage({
                     <div className="holo-face holo-face-back">
                       <div className="holo-metallic-rim" aria-hidden="true" />
                       <PosterCardBack
+                        anonymous={anonymous}
                         deck={deck}
                         card={card}
                         compact={!isHero}
@@ -533,6 +536,8 @@ export function RotaryChuckStage({
             {flipped ? '看正面' : '看背面'}
           </button>
 
+          <AnonymousToggle anonymous={anonymous} onToggleAnonymous={onToggleAnonymous} />
+
           <button
             type="button"
             className="holo-pill-btn"
@@ -547,7 +552,7 @@ export function RotaryChuckStage({
       {/* Offscreen Flat Retina Capture Target for Single Card PNG Download */}
       <div className="offscreen-capture" aria-hidden="true">
         <div ref={flatExportRef} className={`flat-card-export theme-${theme}`}>
-          <PosterCardFront deck={deck} card={activeCard} theme={theme} standalone />
+          <PosterCardFront anonymous={anonymous} deck={deck} card={activeCard} theme={theme} standalone />
         </div>
       </div>
     </div>

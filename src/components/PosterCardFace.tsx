@@ -4,7 +4,21 @@ import { fmtNum } from '../utils/sliceDeck'
 import { CardMedalCrest, SixAxisRadar } from './MedalEmblems'
 import { MonthBars } from './MonthBars'
 
+export interface AnonymousControl {
+  anonymous: boolean
+  onToggleAnonymous: () => void
+}
+
+export function AnonymousToggle({ anonymous, onToggleAnonymous }: AnonymousControl) {
+  return (
+    <button type="button" className="anonymous-toggle" role="switch" aria-checked={anonymous} onClick={onToggleAnonymous}>
+      <span aria-hidden="true" />匿名
+    </button>
+  )
+}
+
 interface PosterSectionProps {
+  anonymous: boolean
   deck: SlicedDeck
   card: CardSlice
   theme: Theme
@@ -21,7 +35,7 @@ function Heatmap({ deck }: { deck: SlicedDeck }) {
   </div>
 }
 
-export function PosterCardFront({ deck, card, theme, standalone = false }: PosterSectionProps) {
+export function PosterCardFront({ deck, card, theme, anonymous, standalone = false }: PosterSectionProps) {
   const { report, story, hourPeak, dimensions } = deck
   const [lead, ...rest] = story.languages
   const streak = report.longestStreak >= 3
@@ -53,7 +67,7 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
     : !secondaryLanguages.length ? ' is-lang-1' : secondaryLanguages.length === 1 ? ' is-lang-2' : ' is-lang-3-4'
 
   return (
-    <section className={`lc-card magazine-face lc-card-${card.id} ${standalone ? 'is-standalone' : 'is-stacked'}`}>
+    <section className={`lc-card magazine-face lc-card-${card.id} ${standalone ? 'is-standalone' : 'is-stacked'}${anonymous ? ' is-anonymous' : ''}`}>
       <header className="mag-card-head">
         <span>{card.chapter}</span>
         <span className="mag-head-rule" />
@@ -154,15 +168,16 @@ export function PosterCardFront({ deck, card, theme, standalone = false }: Poste
 }
 
 interface CardBackplateProps {
+  anonymous: boolean
   deck: SlicedDeck
   card: CardSlice
   compact?: boolean
 }
 
-export function PosterCardBack({ deck, card, compact = false }: CardBackplateProps) {
+export function PosterCardBack({ deck, card, anonymous, compact = false }: CardBackplateProps) {
   const { report, story, dimensions } = deck
   return (
-    <div className={`lc-card-back ${compact ? 'is-ring-back' : ''}`}>
+    <div className={`lc-card-back ${anonymous ? 'is-anonymous' : ''} ${compact ? 'is-ring-back' : ''}`}>
       <div className="lc-back-ornament-frame">
         <div className="lc-back-top"><span>{report.year} · {deck.periodLabel}</span><span>{card.slotLabel} / {String(card.total).padStart(2, '0')}</span></div>
         <div className="lc-back-center"><CardMedalCrest kind={card.id} /><strong>{card.title}</strong><span className="lc-back-handle">@{report.user.login}</span></div>
